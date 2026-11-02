@@ -401,7 +401,7 @@ html[data-skin="scale"] {
   --line: rgba(242, 243, 245, .14); --line-soft: rgba(242, 243, 245, .07);
   --amber: #ff5c00; --amber-hi: #ff8a3d; --amber-rgb: 255, 92, 0;
   --amber-dim: rgba(255, 92, 0, .1);
-  --green: #5fbf8f;
+  --green: #5fbf8f; --green-rgb: 95, 191, 143;
   --row-hover: rgba(255, 255, 255, .03);
   --card-shadow: none;
   --noise-op: .028;
@@ -413,43 +413,47 @@ html[data-skin="scale"][data-theme="light"] {
   --line: rgba(25, 25, 20, .2); --line-soft: rgba(25, 25, 20, .09);
   --amber: #e63e0c; --amber-hi: #b83309; --amber-rgb: 230, 62, 12;
   --amber-dim: rgba(230, 62, 12, .07);
-  --green: #3d7a54;
+  --green: #3d7a54; --green-rgb: 61, 122, 84;
   --row-hover: rgba(25, 25, 20, .04);
   --card-shadow: none;
   --noise-op: .04;
 }
-/* 纸面就是纸面：氛围渐变与蓝图网格退场（颗粒保留 = 纸的肌理） */
-html[data-skin="scale"], html[data-skin="fx"] body { background: var(--bg); }
-html[data-skin="scale"], html[data-skin="fx"] body::before { content: none; }
-html[data-skin="scale"], html[data-skin="fx"] .rail { background: var(--bg); }
-html[data-skin="scale"], html[data-skin="fx"] .rail-rule { background: var(--line); }
-html[data-skin="scale"], html[data-skin="fx"] .brand .zh-mark { border-radius: 3px; border-color: var(--amber); box-shadow: none; }
+/* 结构覆盖对两块皮肤各写全后代选择器（曾用逗号列表简写，scale 半边的后代
+   部分丢失、全部落在 html 元素上：橙色画布 + 11px 继承字号 + 骨架改造落空） */
+html[data-skin="scale"] body, html[data-skin="fx"] body { background: var(--bg); }
+html[data-skin="scale"] body::before, html[data-skin="fx"] body::before { content: none; }
+html[data-skin="scale"] .rail, html[data-skin="fx"] .rail { background: var(--bg); }
+html[data-skin="scale"] .rail-rule, html[data-skin="fx"] .rail-rule { background: var(--line); }
+html[data-skin="scale"] .brand .zh-mark, html[data-skin="fx"] .brand .zh-mark {
+  border-radius: 3px; border-color: var(--amber); box-shadow: none;
+}
 /* 直角化：控件与徽章从胶囊变刻度 */
-html[data-skin="scale"], html[data-skin="fx"] button { border-radius: 3px; }
-html[data-skin="scale"], html[data-skin="fx"] button.primary { color: #1a0e02; box-shadow: none; }
-html[data-skin="scale"], html[data-skin="fx"] button.primary:hover { box-shadow: none; }
-html[data-skin="scale"], html[data-skin="fx"] select { border-radius: 3px; }
-html[data-skin="scale"], html[data-skin="fx"] .seg { border-radius: 3px; }
-html[data-skin="scale"], html[data-skin="fx"] .seg button { border-radius: 2px; }
-html[data-skin="scale"], html[data-skin="fx"] .badge { border-radius: 2px; }
-html[data-skin="scale"], html[data-skin="fx"] .vbadge { border-radius: 2px; }
-html[data-skin="scale"], html[data-skin="fx"] .frow input, html[data-skin="scale"], html[data-skin="fx"] .frow textarea { border-radius: 3px; }
-html[data-skin="scale"], html[data-skin="fx"] .banner { border-radius: 2px; }
-html[data-skin="scale"], html[data-skin="fx"] code { border-radius: 2px; }
+html[data-skin="scale"] button, html[data-skin="fx"] button { border-radius: 3px; }
+html[data-skin="scale"] button.primary, html[data-skin="fx"] button.primary { color: #1a0e02; box-shadow: none; }
+html[data-skin="scale"] button.primary:hover, html[data-skin="fx"] button.primary:hover { box-shadow: none; }
+html[data-skin="scale"] select, html[data-skin="fx"] select { border-radius: 3px; }
+html[data-skin="scale"] .seg, html[data-skin="fx"] .seg { border-radius: 3px; }
+html[data-skin="scale"] .seg button, html[data-skin="fx"] .seg button { border-radius: 2px; }
+html[data-skin="scale"] .badge, html[data-skin="fx"] .badge { border-radius: 2px; }
+html[data-skin="scale"] .vbadge, html[data-skin="fx"] .vbadge { border-radius: 2px; }
+html[data-skin="scale"] .frow input, html[data-skin="scale"] .frow textarea,
+html[data-skin="fx"] .frow input, html[data-skin="fx"] .frow textarea { border-radius: 3px; }
+html[data-skin="scale"] .banner, html[data-skin="fx"] .banner { border-radius: 2px; }
+html[data-skin="scale"] code, html[data-skin="fx"] code { border-radius: 2px; }
 /* 卡片 → 平面 hairline 节 */
-html[data-skin="scale"], html[data-skin="fx"] .card {
+html[data-skin="scale"] .card, html[data-skin="fx"] .card {
   background: var(--panel); border-radius: 2px;
   box-shadow: none;
 }
 /* 分区标题：底 hairline + 编号去框（bare accent numeral） */
-html[data-skin="scale"], html[data-skin="fx"] .sechead { padding-bottom: 9px; border-bottom: 1px solid var(--line-soft); }
-html[data-skin="scale"], html[data-skin="fx"] .sechead .idx {
+html[data-skin="scale"] .sechead, html[data-skin="fx"] .sechead { padding-bottom: 9px; border-bottom: 1px solid var(--line-soft); }
+html[data-skin="scale"] .sechead .idx, html[data-skin="fx"] .sechead .idx {
   border: none; padding: 0; background: none; border-radius: 0;
   font-size: 11px; letter-spacing: .18em;
 }
 /* 活动视图：全墨文字 + 实心直角刻度（去辉光） */
-html[data-skin="scale"], html[data-skin="fx"] .viewbtn.active { color: var(--ink); border-color: transparent; }
-html[data-skin="scale"], html[data-skin="fx"] .viewbtn.active::before {
+html[data-skin="scale"] .viewbtn.active, html[data-skin="fx"] .viewbtn.active { color: var(--ink); border-color: transparent; }
+html[data-skin="scale"] .viewbtn.active::before, html[data-skin="fx"] .viewbtn.active::before {
   border-radius: 0; background: var(--amber); box-shadow: none;
 }
 
@@ -472,7 +476,7 @@ html[data-skin="fx"][data-theme="light"] {
   --panel: #eef0e4; --panel-2: #e6e9da; --inset: #e7e9dc;
   --ink: #15181c; --dim: #4e5546; --faint: #7d8272;
   --line: rgba(21, 24, 28, .2); --line-soft: rgba(21, 24, 28, .09);
-  --amber: #5a7a00; --amber-hi: #44610a; --amber-rgb: 90, 122, 0;
+  --amber: #4d6900; --amber-hi: #44610a; --amber-rgb: 77, 105, 0; /* 原 #5a7a00 对纸底 4.31:1 不达 AA，压深 */
   --amber-dim: rgba(90, 122, 0, .08);
   --green: #3d7a54;
   --row-hover: rgba(21, 24, 28, .04);

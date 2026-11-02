@@ -32,6 +32,7 @@ GATEWAY_BASE="https://cannbot.hicann.cn/gateway/compatible-mode/v1"
 _RUNTIME_PORT_FILE="$HOME/.local/share/personal-gateway/port"
 _LOCAL_PORT="$(cat "$_RUNTIME_PORT_FILE" 2>/dev/null || cat "$HOME/.local/share/cannbot-gateway-proxy/port" 2>/dev/null || true)"
 GW_PORT="${PGW_PROXY_PORT:-${CANNBOT_PROXY_PORT:-${_LOCAL_PORT:-8484}}}"
+case "$GW_PORT" in ''|*[!0-9]*) GW_PORT=8484 ;; esac
 PROXY_URL="${PGW_PROXY_URL:-${CANNBOT_PROXY_URL:-http://127.0.0.1:${GW_PORT}/v1}}"
 # creds.json 含实时 JWT+VK，默认写到运行时目录（不进桌面源目录/版本库/同步盘）；
 # 需要落在别处时：PGW_CREDS_FILE=/path/to/creds.json ./cannbot-creds.sh
@@ -134,7 +135,9 @@ if [ "${1:-}" = "--sync-zcode" ]; then
   fi
 
   # 网关 token：优先读运行时 providers.json；没有则维持旧的免鉴权占位
-  RUNTIME_PROVIDERS="$HOME/.local/share/personal-gateway/providers.json"
+  # 与服务同源：服务可能被 PGW_CONFIG_FILE 指到别处，读错文件会拿到空 token、
+  # 把占位 cannbot-local 写进 zcode 配置（链路 401）
+  RUNTIME_PROVIDERS="${PGW_CONFIG_FILE:-${CANNBOT_CONFIG_FILE:-$HOME/.local/share/personal-gateway/providers.json}}"
   [ -f "$RUNTIME_PROVIDERS" ] || RUNTIME_PROVIDERS="$HOME/.local/share/cannbot-gateway-proxy/providers.json"
   GATEWAY_TOKEN=""
   if [ -f "$RUNTIME_PROVIDERS" ]; then

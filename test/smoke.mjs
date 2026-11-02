@@ -1219,7 +1219,7 @@ try {
     // fixture：最小列集 = 适配器 SQL 引用的列；SQL 从 stdin 喂给系统 sqlite3
     const j = (v) => `'${JSON.stringify(v).replace(/'/g, "''")}'`;
     const db = path.join(tmp, 'zcode-fixture.db');
-    spawnSync(sqlite3Bin(), [db], {
+    const r1 = spawnSync(sqlite3Bin(), [db], {
       input: `
 CREATE TABLE session (id TEXT, project_id TEXT, directory TEXT, title TEXT, task_type TEXT, parent_id TEXT, version TEXT, time_created INTEGER, time_updated INTEGER, time_deleted INTEGER);
 CREATE TABLE message (id TEXT, session_id TEXT, sequence INTEGER, time_created INTEGER, time_updated INTEGER, data TEXT);
@@ -1239,6 +1239,7 @@ INSERT INTO part VALUES ('m3', 'session_aaa', 3, ${j({ type: 'tool', tool: 'Bash
 INSERT INTO part VALUES ('m5', 'session_ccc', 1, ${j({ type: 'text', text: '很早以前的消息' })});
 `,
     });
+    if (r1.error || r1.status !== 0) throw new Error('fixture 建库失败（sqlite3 不可用？）: ' + (r1.error?.message || String(r1.stderr).slice(0, 120)));
 
     process.env.CANNBOT_ZCODE_DB = db;
     const { listSessions } = await import(path.join(ROOT, 'lib/report/sources/zcode.mjs') + '?t=' + Date.now());
@@ -1268,7 +1269,7 @@ INSERT INTO part VALUES ('m5', 'session_ccc', 1, ${j({ type: 'text', text: '很�
     const WIN = { startMs: NOW - 3600_000, endMs: NOW + 3600_000 };
     const j = (v) => `'${JSON.stringify(v).replace(/'/g, "''")}'`;
     const db = path.join(tmp, 'opencode-fixture.db');
-    spawnSync(sqlite3Bin(), [db], {
+    const r2 = spawnSync(sqlite3Bin(), [db], {
       input: `
 CREATE TABLE session (id TEXT, project_id TEXT, directory TEXT, title TEXT, time_created INTEGER, time_updated INTEGER);
 CREATE TABLE message (id TEXT, session_id TEXT, time_created INTEGER, data TEXT);
@@ -1292,6 +1293,7 @@ INSERT INTO event VALUES ('e7', 'ses_gone', 7, 'message.updated.1', ${j({ sessio
 INSERT INTO event VALUES ('e8', 'ses_gone', 8, 'message.part.updated.1', ${j({ sessionID: 'ses_gone', part: { id: 'prt_g3', messageID: 'msg_g3', type: 'text', text: '你是多 agent 团队中的成员，负责汇总' }, time: NOW - 350_000 })});
 `,
     });
+    if (r2.error || r2.status !== 0) throw new Error('fixture 建库失败（sqlite3 不可用？）: ' + (r2.error?.message || String(r2.stderr).slice(0, 120)));
 
     process.env.CANNBOT_OPENCODE_DB = db;
     const { listSessions } = await import(path.join(ROOT, 'lib/report/sources/opencode.mjs') + '?t=' + Date.now());
@@ -2145,15 +2147,16 @@ INSERT INTO event VALUES ('e8', 'ses_gone', 8, 'message.part.updated.1', ${j({ s
       /data-mnext="\$\{esc\(!retry \? next\.value : ''\)\}"/.test(idxHtml)
       && /b\.dataset\.mnext === ''/.test(idxHtml));
     // 轮询渲染去抖：数据没变时整段跳过 innerHTML 重建（打断文本选择/强制滚底/layout）。
-    // healthz 的 diff 必须按分钟桶（JWT 剩余/已运行是分钟粒度标签），monitors 必须剔
-    // cached 标志（刷新与轮询间翻转会让 diff 永不相等）
+    // healthz 的 diff 必须按分钟桶（JWT 剩余/已运行是分钟粒度标签）；monitors 必须剔
+    // cached/at/ms（缓存翻转标志 + 每次实测耗时都在抖）；home 必须剥 generatedAt
+    //（服务端每响应必新的时间戳，不剥去抖就是 no-op）
     check('轮询渲染去抖（renderIfChanged 五处轮询渲染各就位）',
       /function renderIfChanged\(/.test(idxHtml)
       && /renderIfChanged\('healthz', \{ \.\.\.h, uptimeSec: undefined, _min: Math\.floor\(Date\.now\(\) \/ 60_000\) \}/.test(idxHtml)
       && /renderIfChanged\('stats', s,/.test(idxHtml)
       && /renderIfChanged\('log', r\.lines,/.test(idxHtml)
-      && /renderIfChanged\('monitors', \{ \.\.\.d, cached: undefined \}/.test(idxHtml)
-      && /renderIfChanged\('home', d,/.test(idxHtml));
+      && /renderIfChanged\('monitors', \{ \.\.\.d, cached: undefined, at: undefined, ms: undefined \}/.test(idxHtml)
+      && /renderIfChanged\('home', \{ \.\.\.d, generatedAt: undefined \},/.test(idxHtml));
     // /admin/tv-opencode 的 4xx/5xx JSON 错误壳要如实抛出（曾落进「未识别为枢纽或投稿端」
     // 分支，把瞬时故障误导成配置错误）；5s 轮询/切视图/开面板三方并发要有乱序防护
     check('OpenCode 页错误壳如实抛出 + 乱序防护',

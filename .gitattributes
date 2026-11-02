@@ -1,0 +1,12 @@
+# 行尾规范化：cmd 批处理必须 CRLF（LF 在部分 Windows 版本的 if/括号块上会错位），
+# 其余文本一律 LF 入库；截图等二进制不转换。
+* text=auto
+*.bat text eol=crlf
+*.command text eol=lf
+*.sh text eol=lf
+*.mjs text eol=lf
+*.css text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.template text eol=lf
+*.png binary

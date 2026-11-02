@@ -121,7 +121,9 @@ $EDITOR ~/.local/share/personal-gateway/providers.json   # 填入各订阅凭证
 
 ### Windows 上跑
 
-核心（网关/路由/翻译/统计/待办/管理台）是纯 Node，跨平台直接可用：
+核心（网关/路由/翻译/统计/待办/管理台）是纯 Node，跨平台直接可用。前提：**Windows 10 1803+**
+（「打开管理界面.bat」的探活用 node fetch 不依赖 curl，但 `chcp 65001` 在 Win7/8 的 cmd 会
+直接中断批处理；报告数据源解析需要 sqlite3 进 PATH 或用 `PGW_SQLITE3` 指定）：
 
 ```bat
 node server.mjs                 # 从仓库目录前台跑；providers.json 等运行时文件落在本目录
@@ -553,7 +555,7 @@ node test/robustness.mjs          # 稳健性回归（Multi-byte / 断流 / 原�
 | 变量 | 缺省 | 说明 |
 |---|---|---|
 | `PGW_PROXY_PORT` | `8484` | 监听端口（`./install.sh <端口>` 一步到位；providers.json gateway.port 亦可） |
-| `PGW_CONFIG_FILE` / `PGW_LOG_FILE` / `PGW_STATS_FILE` / `PGW_TODOS_FILE` / `PGW_REPORTS_FILE` / `PGW_VK_CACHE` / `PGW_STATS_SYNC_FILE` | 运行时目录 | 各运行时产物位置覆盖（测试用；VK 缓存含活凭证，前台联调务必指到临时目录） |
+| `PGW_CONFIG_FILE` / `PGW_LOG_FILE` / `PGW_STATS_FILE` / `PGW_TODOS_FILE` / `PGW_REPORTS_FILE` / `PGW_VK_CACHE` / `PGW_STATS_SYNC_FILE`（枢纽聚合落点）/ `PGW_SQLITE3`（Windows/Linux 指定 sqlite3 路径） | 运行时目录 | 各运行时产物位置覆盖（测试用；VK 缓存含活凭证，前台联调务必指到临时目录） |
 | `PGW_SESSION_FILE` / `PGW_AUTH_FILE` | opencode 目录 | cannwork 凭证来源（provider auth 里也可配） |
 | `PGW_EXCLUDE_MODELS` | 空 | 追加到各 provider models.exclude 的隐藏模型 |
 | `PGW_CC_DIR` / `PGW_ZCODE_DB` / `PGW_OPENCODE_DB` / `PGW_CURSOR_DIR` | 各 agent 真实数据目录 | 报告数据源根路径覆盖（测试用） |

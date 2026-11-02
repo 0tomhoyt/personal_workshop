@@ -57,24 +57,27 @@ rm -f "$HOTKEY_PLIST" 2>/dev/null || true   # 旧版热键守护 LaunchAgent（�
 DATA_BACKUP="$HOME/.local/share/personal-gateway.data-backup-$(date +%Y%m%d-%H%M%S)-$$"
 for dir in "$RUNTIME_DIR" "$OLD_RUNTIME_DIR"; do
   [ -d "$dir" ] || continue
+  # 按来源目录分桶：两目录并存时同名 cp 进同一备份目录会静默覆盖——后拷的旧目录
+  # 会盖掉先拷的新目录那份，用户数据在「抢救」环节就丢了
+  tag="new"; [ "$dir" = "$OLD_RUNTIME_DIR" ] && tag="old"
   for f in todos.json reports.json providers.json; do
     if [ -f "$dir/$f" ]; then
-      mkdir -p "$DATA_BACKUP"
-      cp "$dir/$f" "$DATA_BACKUP/$f"
+      mkdir -p "$DATA_BACKUP/$tag"
+      cp "$dir/$f" "$DATA_BACKUP/$tag/$f"
     fi
   done
   # 坏文件自愈的 .bad 现场备份可能含真实待办/报告内容（todos/reports/stats.json.bad[.时间戳]），
   # 同属用户数据，一并抢救再清理
   for f in "$dir"/*.bad "$dir"/*.bad.*; do
     [ -f "$f" ] || continue
-    mkdir -p "$DATA_BACKUP"
-    cp "$f" "$DATA_BACKUP/"
+    mkdir -p "$DATA_BACKUP/$tag"
+    cp "$f" "$DATA_BACKUP/$tag/"
   done
 done
 if [ -d "$DATA_BACKUP" ]; then
   # 注意 ${DATA_BACKUP} 必须花括号：后跟全角（时 macOS bash 3.2 会把括号字节并入
   # 变量名，set -u 下报 unbound variable、脚本崩在 rm -rf 之前
-  msg "用户数据已备份: ${DATA_BACKUP}（providers.json 凭证 / todos.json 待办 / reports.json 报告存档）"
+  msg "用户数据已备份: ${DATA_BACKUP}（new/=新目录 old/=旧目录来源；providers.json 凭证 / todos.json 待办 / reports.json 报告存档）"
 fi
 for dir in "$RUNTIME_DIR" "$OLD_RUNTIME_DIR"; do
   if [ -d "$dir" ]; then

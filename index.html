@@ -1307,15 +1307,17 @@ async function loadHome() {
   let d;
   try {
     const r = await apiFetch('/admin/home');
-    if (!r.ok) { $('homeTodos').innerHTML = `<span class="bad">加载失败（HTTP ${r.status}）</span>`; return; }
+    if (!r.ok) { $('homeTodos').innerHTML = `<span class="bad">加载失败（HTTP ${r.status}）</span>`; scheduleHomePoll(); return; }
     d = await r.json();
   } catch (e) {
     $('homeTodos').innerHTML = `<span class="bad">加载失败：${esc(e?.message || e)}</span>`;
+    scheduleHomePoll(); // 失败也要重排轮询：曾一次失败后 home 轮询停摆、旧数据当现值
     return;
   }
   // 首屏 30s 一拍、数据（待办/花费/额度）多数时候不变——整段重建曾让「选中复制
   // 待办标题」每 30s 被抹一次
-  renderIfChanged('home', d, () => renderHome(d));
+  // generatedAt 是服务端每响应必新的时间戳，不剥掉去抖就是 no-op
+  renderIfChanged('home', { ...d, generatedAt: undefined }, () => renderHome(d));
   scheduleHomePoll();
 }
 
@@ -2113,7 +2115,13 @@ async function fetchStats() {
   // 左栏「今日 n 次」左栏遥测：离开统计/总览视图后停在最后一次的值，title 写明刷新时刻，
   // 不把旧值伪装成实时
   const el = $('railTodayReq');
-  if (el) el.title = `今日请求数（统计口径）· 上次刷新 ${new Date(statsFetchedAt).toLocaleTimeString('zh-CN', { hour12: false })}`;
+  if (el) {
+    el.title = `今日请求数（统计口径）· 上次刷新 ${new Date(statsFetchedAt).toLocaleTimeString('zh-CN', { hour12: false })}`;
+    // fx 皮肤的活体计数：数值变化瞬间青柠跳一下（.fx-pop 此前是死代码，无人挂 class）
+    if (document.documentElement.dataset.skin === 'fx' && el.textContent !== fmtTok(s.today?.req)) {
+      el.classList.remove('fx-pop'); void el.offsetWidth; el.classList.add('fx-pop');
+    }
+  }
 }
 
 // fx 皮肤的顶部遥测滚动带：内容从 healthz 现拼，字符串没变就不动 DOM
@@ -2126,7 +2134,10 @@ function updateFxTicker(h) {
   if (box.hidden) return;
   const up = fmtDur(h.uptimeSec || 0);
   const provs = (h.providers || []).map((p) => `${p.id} ${p.protocol}`).join(' / ');
-  const today = $('railTodayReq')?.textContent || '–';
+  // 今日数优先取上次 stats 快照（rail 文本只在总览/统计视图被刷新，其他视图是旧值或 –）
+  const today = (typeof lastStats !== 'undefined' && lastStats?.today?.req != null)
+    ? fmtTok(lastStats.today.req)
+    : ($('railTodayReq')?.textContent || '–');
   const sig = `${up}|${today}|${provs}`;
   if (sig === fxTkSig) return;
   fxTkSig = sig;
@@ -2136,8 +2147,9 @@ function updateFxTicker(h) {
 
 // /healthz 常驻 3s：状态灯、运行时长、鉴权、上游数，以及模型目录变化自愈
 async function poll() {
+  let h = null; // 提到 try 外：末尾的 updateFxTicker(h) 曾引用块内 const h → 每 3s ReferenceError
   try {
-    const h = await jf('/healthz');
+    h = await jf('/healthz');
     render(h);
     // pid→协议映射（/healthz 各 provider 带 protocol）；renderStats 再用 /admin/stats 的
     // protocols 覆盖合并（服务端字段更全，含停用 provider）
@@ -2147,9 +2159,13 @@ async function poll() {
     const sig = JSON.stringify((h.providers || []).map((p) => [p.id, p.modelsKnown]));
     if ((lastModelsSig !== null && sig !== lastModelsSig) || (models.length === 0 && h.ok)) loadModels();
     lastModelsSig = sig;
+    window.__lastHealth = h; // fx 滚动带在切肤当下就能立即渲染一份
   } catch {
     $('dot').className = 'dot bad';
     $('sState').textContent = '无响应'; $('sState').className = 'bad';
+    // 缓存里还是最后一份好 payload：短暂故障若在同一分钟桶内恢复，diff 相等会跳渲染，
+    // 红灯「无响应」最长残留约 60s——失效让恢复当拍即渲染
+    lastRendered.delete('healthz');
   }
   await maybeFetchLog();
   await maybeFetchStats();
@@ -2161,7 +2177,7 @@ async function poll() {
     loadMonitors();
   }
   // 放在 poll 末尾：今日计数刚被 fetchStats 更新过，滚动带不再慢一拍
-  updateFxTicker(h);
+  if (h) updateFxTicker(h);
 }
 
 const fmtTok = (n) => n == null ? '–' : n >= 1e6 ? (n/1e6).toFixed(1)+'M' : n >= 1e4 ? (n/1e3).toFixed(1)+'k' : String(n);
@@ -2779,7 +2795,8 @@ function renderMonitors(d) {
     if (ae && (ae.classList?.contains('monname') || ae.id === 'monInName' || ae.id === 'monInPick')) return;
   }
   // 数据没变整段跳过（cached 标志在「刷新」与轮询间翻转，剔掉免得 diff 永不相等）
-  if (d && !renderIfChanged('monitors', { ...d, cached: undefined }, () => renderMonitorsInner(d))) return;
+  // 剥 cached（刷新与轮询间翻转）/ at / ms（每次实测耗时都在抖）——否则 diff 永不相等
+  if (d && !renderIfChanged('monitors', { ...d, cached: undefined, at: undefined, ms: undefined }, () => renderMonitorsInner(d))) return;
   if (!d) renderMonitorsInner(d);
 }
 
@@ -3274,13 +3291,16 @@ function applySkin() {
   }
   if (skin === 'fx') startFxBackdrop(); else stopFxBackdrop();
   if (skin !== 'fx') { const t = $('fxTicker'); if (t) t.hidden = true; }
+  else if (window.__lastHealth) updateFxTicker(window.__lastHealth); // 不等下一拍（≤3s）才显示
 }
 $('skinBtn').onclick = () => {
   const next = SKINS[(SKINS.indexOf(currentSkin()) + 1) % SKINS.length];
   try { localStorage.setItem(SKIN_KEY, next); } catch {}
+  // 去抖缓存里存的是切肤前的渲染快照：不失效的话，数据不变时首屏会滞留旧皮肤结构
+  lastRendered.delete('home');
   applySkin();
-  // 订阅脉搏的结构随皮肤走（环 / 刻度尺 / 燃料条）：首屏在现视图且有数据就立刻重渲染
-  if (curView === 'home' && homeData) renderHome(homeData);
+  // 走 loadHome 而不是 renderHome(homeData)：自带新鲜度、去抖与轮询重排
+  if (curView === 'home') loadHome();
 };
 applySkin();
 

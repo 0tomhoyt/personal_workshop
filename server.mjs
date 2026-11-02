@@ -86,9 +86,12 @@ const LEGACY_LAUNCH_LABEL = 'cn.hicann.cannbot-gateway-proxy';
 const LAUNCH_TARGET = `gui/${os.userInfo().uid}/${LAUNCH_LABEL}`;
 const LEGACY_LAUNCH_TARGET = `gui/${os.userInfo().uid}/${LEGACY_LAUNCH_LABEL}`;
 
-function launchctl(args) {
+function launchctl(args, onFail = null) {
   execFile('/bin/launchctl', args, { timeout: 10_000 }, (e) => {
-    if (e) log(`launchctl ${args.join(' ')} 失败: ${e.message}`);
+    if (e) {
+      log(`launchctl ${args.join(' ')} 失败: ${e.message}`);
+      if (onFail) onFail();
+    }
   });
 }
 
@@ -191,12 +194,18 @@ const server = http.createServer(async (req, res) => {
       const args = stopping
         ? ['bootout', LAUNCH_TARGET]
         : ['kickstart', '-k', LAUNCH_TARGET];
+      if (process.platform === 'win32') {
+        // Windows 直跑（打开管理界面.bat）没有 launchd：返回 ok 是彻底的误导
+        return sendJson(res, 501, { error: { message: '重启/停止仅支持 launchd（macOS）部署；Windows 请直接关闭网关窗口后重新运行打开管理界面.bat', type: 'not_supported' } });
+      }
       return setTimeout(() => {
-        // 更名过渡：新 label 没装过（launchctl 报错）时补打旧 label——
-        // 未重跑 install.sh 的既有实例仍挂在旧 label 下，只打新 label 会静默无效
-        launchctl(args);
-        const legacyArgs = args.map((a) => (a === LAUNCH_TARGET ? LEGACY_LAUNCH_TARGET : a));
-        setTimeout(() => launchctl(legacyArgs), 1500).unref();
+        // 更名过渡：**新 label 失败时**才补打旧 label——未重跑 install.sh 的既有实例
+        // 仍挂在旧 label 下。稳态（新 label 已装、旧 plist 已删）成功路径零噪音，
+        // 不再每次 restart/stop 都对不存在的旧 label 补一枪留下形似故障的错误日志
+        launchctl(args, () => {
+          const legacyArgs = args.map((a) => (a === LAUNCH_TARGET ? LEGACY_LAUNCH_TARGET : a));
+          setTimeout(() => launchctl(legacyArgs), 1500).unref();
+        });
       }, 300).unref();
     }
 
