@@ -40,6 +40,52 @@ zcode CLI / Claude Code / opencode / curl …（全部 Agent）
 
 ---
 
+## 界面一览
+
+**三套可选皮肤**，左栏单钮循环切换（与深/浅材质轴正交，缺省「琥珀遥测台」不受影响）：
+
+| 琥珀遥测台（缺省） | 刻度 · 纸面 | 遥测 · 电光 |
+|---|---|---|
+| ![琥珀遥测台](docs/img/home-classic.png) | ![刻度纸面](docs/img/home-scale.png) | ![遥测电光](docs/img/home-fx.png) |
+
+> 首屏 = 待办队列 + 订阅脉搏（额度刻度/等效花费/小时柱）；截图为本机实拍（2026-11）。
+
+## 架构一图
+
+```mermaid
+flowchart LR
+    subgraph CLI["本机 Agent"]
+        Z["zcode CLI"]
+        C["Claude Code"]
+        O["opencode"]
+    end
+    subgraph GW["统一网关 127.0.0.1:8484"]
+        R["模型名路由<br/>providers.json 热加载"]
+        P["协议处理<br/>同协议字节直通 · 跨协议翻译"]
+        A["凭证注入<br/>JWT+VK 链 / 静态 token"]
+        W["工作台<br/>待办 · 汇报 · 统计 · 管理台"]
+    end
+    subgraph UP["订阅上游"]
+        U1["cannbot CANNWork"]
+        U2["Kimi For Coding"]
+        U3["GLM Coding Plan"]
+        U4["deepseek"]
+    end
+    Z -- "/v1/chat/completions" --> R
+    C -- "/v1/messages" --> R
+    O -- "OpenAI / Anthropic" --> R
+    R --> P --> A
+    A --> U1
+    A --> U2
+    A --> U3
+    A --> U4
+    T["电视屏保 / 另一台 Mac"] -. "LAN 只读快照" .-> W
+```
+
+> 客户端只认网关一个地址一套 token；上游订阅的凭证全部由网关注入，业务配置里不保存任何密钥。
+
+---
+
 ## 目录结构
 
 | 文件/目录 | 作用 |
@@ -232,6 +278,8 @@ API Key  : ANTHROPIC_AUTH_TOKEN = 网关 token
 
 浏览器打开 `http://127.0.0.1:8484/`（首屏就是待办，左栏第一组「工作台」）：
 
+![待办页：快速添加 / 筛选搜索 / 子项与详情 / 行内操作](docs/img/todos.png)
+
 - **待办事项**：标题 + 紧急程度（紧急/普通/不急）+ 可选项目标签 + **子项清单（checklist）+
   可编辑详情（note）**；进行中 → 待办 → 已完成（折叠）分组；紧急排前。点标题可就地编辑
   （标题/紧急度/项目标签，走 `PATCH /v1/todos/:id`）。有子项或详情的行出现展开钮：**收起行只扫
@@ -254,6 +302,8 @@ API Key  : ANTHROPIC_AUTH_TOKEN = 网关 token
 - **报告用什么模型**：providers.json 的 `workbench` 节（`reportProvider` / `reportModel`，改完热
   生效）；不配则自动用默认上游的第一个可用模型。**总结质量的调优入口集中在
   `lib/report-prompts.mjs`**（prompt 文案、截断阈值、脱敏模式都在这一个文件）。
+
+![汇报页：预设区间 / 远程项目 / 历史存档回看重跑](docs/img/report.png)
 
 ### 让 agent 读写待办
 
@@ -312,6 +362,10 @@ REST 明细：`GET /v1/todos`（`?status=` 过滤，子项随父返回）· `POS
 hairline 平面节 + 信号橙 + 刻度尺额度）→ 遥测 · 电光（青柠遥测带 + 粒子背景 + 斜切燃料条），
 深/浅材质各自适配：
 
+| 总览（订阅体检 + 模型目录 + 显示器） | 统计（流量/费用/性能） | 配置（providers 增删改热生效） |
+|---|---|---|
+| ![总览](docs/img/overview.png) | ![统计](docs/img/traffic.png) | ![配置](docs/img/providers.png) |
+
 - **订阅上游卡**：每个 provider 一块——协议、凭证状态（CANNWork JWT 倒计时 + VK 来源/配额；
   静态 token 来源）、模型目录数量；异常时顶部 banner 给出对应修复动作
 - **供应商配置卡**：在网页上直接增删改 providers.json——添加/编辑供应商（id、协议、端点、
@@ -354,6 +408,10 @@ hairline 平面节 + 信号橙 + 刻度尺额度）→ 遥测 · 电光（青柠
 ## 电视工作台（Aerial 屏保，只读，默认关闭）
 
 Aerial（`0tomhoyt/aerial-tv`）的 `Workbench` 屏保在客厅电视上显示一页大字待办 + 今日用量。
+管理台 `#opencode` 页与电视同源，右下「⛶ 大屏监控」展开 rich 档全屏面板（工具时间线 /
+计划任务 / 最近会话）：
+
+![OpenCode 大屏监控：当前会话 + 工具时间线 + 计划任务 + 最近会话卡](docs/img/opencode-board.png)
 数据由网关**同进程**再开一个只挂白名单的 LAN 监听提供——`8484` 的绑定与鉴权**一行不动**，
 `/admin/*`、`/v1/*` 不会因为开这个功能而暴露到局域网。
 
