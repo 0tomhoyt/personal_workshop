@@ -510,10 +510,14 @@
   .oc-bar { height: 5px; border-radius: 999px; background: rgba(255,255,255,.09); overflow: hidden; margin: 4px 0 12px; }
   .oc-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #5ac8fa, #9ad8ff); transition: width .4s ease; }
   .oc-tl { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; min-height: 120px; }
-  .oc-tl-row { display: flex; gap: 10px; align-items: baseline; font: 12px/1.5 var(--mono); color: rgba(232,238,247,.75); padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,.025); }
+  .oc-tl-row {
+    display: flex; gap: 10px; align-items: baseline; font: 12px/1.5 var(--mono);
+    color: rgba(232,238,247,.75); padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,.025);
+    min-width: 0;  /* flex 子项默认 min-width:auto，长命令文本曾撑破行宽把布局顶破 */
+  }
+  .oc-tl-row .g { flex: 1; min-width: 0; color: rgba(232,238,247,.5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .oc-tl-row .t { color: rgba(232,238,247,.38); font-size: 10.5px; white-space: nowrap; }
   .oc-tl-row .n { color: #9ad8ff; white-space: nowrap; }
-  .oc-tl-row .g { color: rgba(232,238,247,.5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .oc-tl-row.failed .n { color: #ff8f8f; }
   .oc-tl-row.running .n { color: #7ee2a8; }
   .oc-task { display: flex; gap: 9px; align-items: baseline; font: 13px/1.55 var(--sans); color: rgba(232,238,247,.82); padding: 5px 2px; }
@@ -522,7 +526,11 @@
   .oc-task.running { color: #f4f7fc; }
   .oc-task.running .m { color: #7ee2a8; }
   .oc-task.pending .m { color: rgba(232,238,247,.3); }
-  .oc-board-sessions { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 14px; flex: 0 0 auto; }
+  .oc-board-sessions {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 14px;
+    flex: 0 0 auto; min-height: 0;
+    /* 会话卡数量多时这块高度不设上限， 曾把工具时间线按出可视区、底部重叠 */
+  }
   .oc-sess {
     border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(255,255,255,.028);
     padding: 10px 12px; min-width: 0; display: flex; flex-direction: column; gap: 4px;
