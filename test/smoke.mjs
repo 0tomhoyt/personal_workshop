@@ -1162,6 +1162,64 @@ try {
     check('内置默认回落无客户端鉴权', bc.gateway.clientToken === null, JSON.stringify(bc.gateway));
   }
 
+  console.log('— Mac↔Mac 同步开关（/admin/sync-settings） —');
+  {
+    const cfgFile = path.join(tmp, 'providers.json');
+    const readCfg = () => JSON.parse(fs.readFileSync(cfgFile, 'utf8'));
+    const writeCfg = (mut) => { const c = readCfg(); mut(c); fs.writeFileSync(cfgFile, JSON.stringify(c, null, 2) + '\n'); };
+    const post = (body, headers = { 'content-type': 'application/json' }) =>
+      fetch(`${GW}/admin/sync-settings`, { method: 'POST', headers, body: JSON.stringify(body) });
+
+    // 初始态：gateway.sync / syncClient 都没配 → 两端关闭且 ready=false
+    let st = await (await fetch(`${GW}/admin/sync-settings`)).json();
+    check('同步开关 GET：初始两端关闭、hub/spoke 均 ready=false',
+      st.hub?.enabled === false && st.hub?.ready === false && st.spoke?.enabled === false && st.spoke?.ready === false,
+      JSON.stringify({ hub: st.hub, spoke: st.spoke }));
+    check('同步开关 GET：不泄露 token 明文', !JSON.stringify(st).includes('mock-token') && !JSON.stringify(st).includes('sk-test-token'));
+
+    // 前置不满足：开了也不监听的假开关必须 400 拒绝，不落盘
+    check('开枢纽但 tokens 为空 → 400', (await post({ syncEnabled: true })).status === 400);
+    check('开客户端但 url/token 缺 → 400', (await post({ syncClientEnabled: true })).status === 400);
+    check('无可写字段 → 400', (await post({})).status === 400);
+    check('非 JSON 内容类型 → 415', (await post({}, { 'content-type': 'text/plain' })).status === 415);
+    check('PUT → 405', (await fetch(`${GW}/admin/sync-settings`, { method: 'PUT' })).status === 405);
+    check('前置失败不落盘（gateway 键未被创建）', readCfg().gateway?.sync === undefined && readCfg().gateway?.syncClient === undefined);
+
+    // 撞车 token：与 clientToken 相同的会被归一化丢弃 → ready 仍 false → 400
+    writeCfg((c) => { c.gateway.sync = { enabled: false, tokens: [{ name: 'dup', token: TOKEN }] }; });
+    check('开枢纽但 token 与 clientToken 撞车（被丢弃）→ 400', (await post({ syncEnabled: true })).status === 400);
+
+    // 正路径：spoke 配齐 url/token → 开关落盘、状态回读、0600 保持
+    writeCfg((c) => {
+      delete c.gateway.sync;
+      c.gateway.syncClient = { enabled: false, url: 'http://100.100.115.66:8491', token: 'sk-sync-spoke-test', intervalSec: 15 };
+    });
+    st = await (await fetch(`${GW}/admin/sync-settings`)).json();
+    check('spoke 配齐后 ready=true 且不回显 token', st.spoke?.ready === true && st.spoke?.enabled === false && st.spoke?.url?.includes('8491'),
+      JSON.stringify(st.spoke));
+    const onR = await post({ syncClientEnabled: true });
+    const onJ = await onR.json();
+    check('开 spoke → 200 且 restartRequired=true', onR.status === 200 && onJ.ok === true && onJ.restartRequired === true, JSON.stringify(onJ).slice(0, 200));
+    check('开 spoke 落盘 gateway.syncClient.enabled=true', readCfg().gateway?.syncClient?.enabled === true);
+    check('落盘文件权限仍是 0600', (fs.statSync(cfgFile).mode & 0o777) === 0o600, fs.statSync(cfgFile).mode.toString(8));
+    await post({ syncClientEnabled: false });
+    check('关 spoke 落盘 enabled=false（其余键保留）',
+      readCfg().gateway?.syncClient?.enabled === false && readCfg().gateway?.syncClient?.url === 'http://100.100.115.66:8491');
+
+    // 正路径：hub 配齐 tokens → 开；tokenNames 只出名字
+    writeCfg((c) => { c.gateway.sync = { enabled: false, tokens: [{ name: 'macbook', token: 'sk-sync-hub-test-long-token' }] }; });
+    const hubOn = await (await post({ syncEnabled: true })).json();
+    check('开枢纽 → 200、状态回读 enabled=true 且 tokenNames 只有名字',
+      hubOn.hub?.enabled === true && JSON.stringify(hubOn.hub?.tokenNames) === '["macbook"]' && !JSON.stringify(hubOn).includes('sk-sync-hub-test-long-token'),
+      JSON.stringify(hubOn.hub));
+    check('开枢纽落盘 gateway.sync.enabled=true', readCfg().gateway?.sync?.enabled === true);
+
+    // 还原：不留同步配置影响后续用例
+    writeCfg((c) => { delete c.gateway.sync; delete c.gateway.syncClient; });
+    st = await (await fetch(`${GW}/admin/sync-settings`)).json();
+    check('还原后两端回到关闭', st.hub?.enabled === false && st.spoke?.enabled === false);
+  }
+
   console.log('— 提交就绪：运行时产物 .bad 备份被 .gitignore 覆盖 —');
   {
     const gi = fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8');
@@ -2157,11 +2215,6 @@ INSERT INTO event VALUES ('e8', 'ses_gone', 8, 'message.part.updated.1', ${j({ s
       && /renderIfChanged\('log', r\.lines,/.test(idxHtml)
       && /renderIfChanged\('monitors', \{ \.\.\.d, cached: undefined, at: undefined, ms: undefined \}/.test(idxHtml)
       && /renderIfChanged\('home', \{ \.\.\.d, generatedAt: undefined \},/.test(idxHtml));
-    // /admin/tv-opencode 的 4xx/5xx JSON 错误壳要如实抛出（曾落进「未识别为枢纽或投稿端」
-    // 分支，把瞬时故障误导成配置错误）；5s 轮询/切视图/开面板三方并发要有乱序防护
-    check('OpenCode 页错误壳如实抛出 + 乱序防护',
-      /if \(d && d\.error\) throw new Error\(/.test(idxHtml)
-      && /if \(seq !== ocPageSeq\) return;/.test(idxHtml));
     // 必须落在 providers 视图内部：从 <section class="view" data-view="providers"> 到下一个
     // view/main 边界之间（导航栏里的 data-view="providers" 是按钮，不能算数）
     const provViewHtml = /<section class="view"[^>]*data-view="providers">([\s\S]*?)(?=<section class="view"|<\/main>)/.exec(idxHtml)?.[1] ?? '';
@@ -2173,28 +2226,7 @@ INSERT INTO event VALUES ('e8', 'ses_gone', 8, 'message.part.updated.1', ${j({ s
       && ['todos', 'report', 'overview', 'traffic', 'test', 'providers'].every((v) => idxHtml.includes(`href="#${v}"`)));
     const navHrefs = [...idxHtml.matchAll(/<a class="viewbtn" href="#([a-z]+)"/g)].map((m) => m[1]);
     check('导航链接与视图双向一致（无孤儿）',
-      navHrefs.length === 8 && navHrefs.every((v) => idxHtml.includes(`data-view="${v}"`)), navHrefs.join(','));
-    // -- OpenCode 大屏监控（#opencode 页的 fullscreen 面板）--
-    // 面板在 main 之外（不是第 9 个视图，别把导航数又顶上去）、Esc 可退、开着时轮询走 rich 帧
-    check('大屏面板存在于 main 外（不注册为视图）',
-      /<\/main>[\s\S]{0,200}class="oc-board" id="ocBoard"/.test(idxHtml)
-        && idxHtml.includes('id="ocOpenBoard"') && idxHtml.includes('id="ocBoardClose"'),
-    idxHtml.includes('id="ocBoard"') ? 'found ocBoard' : 'no ocBoard');
-    check('大屏面板 Esc 退出（capture 阶段，早于输入框守卫）',
-      /addEventListener\('keydown', \(e\) => \{\s*\n\s*if \(e\.key === 'Escape' && ocBoardOpen\)/.test(idxHtml));
-    check('大屏开着时轮询带 rich=1（小卡与面板同吃一份数据）',
-      /\/admin\/tv-opencode\?preview=1\$\{ocBoardOpen \? '&rich=1' : ''\}/.test(idxHtml)
-        && /if \(curView !== 'opencode' && !ocBoardOpen\) return/.test(idxHtml));
-    check('大屏渲染覆盖：工具时间线 / 任务 / 会话卡三块都有容器',
-      idxHtml.includes('id="ocBoardTools"') && idxHtml.includes('id="ocBoardTasks"')
-        && idxHtml.includes('id="ocBoardSessions"') && idxHtml.includes('id="ocBoardBar"'));
-    check('任务列表填满右卡（flex:1，不塌在顶上一条）',
-      /\.oc-board-card \.oc-tasks \{ flex: 1 1 auto; min-height: 0; overflow-y: auto; \}/.test(idxHtml)
-        && /id="ocBoardTasks" class="oc-tasks"/.test(idxHtml));
-    check('#monitor 深链：冷启动与 hashchange 都开面板；关面板归一回 #opencode',
-      /if \(h === 'monitor'\) return 'opencode';/.test(idxHtml)
-        && /if \(h === 'monitor'\) setOcBoard\(true\);/.test(idxHtml)
-        && /if \(location\.hash === '#monitor'\) history\.replaceState\(null, '', '#opencode'\)/.test(idxHtml));
+      navHrefs.length === 7 && navHrefs.every((v) => idxHtml.includes(`data-view="${v}"`)), navHrefs.join(','));
     check('导航是真链接（不用 button 切视图）', !/class="viewbtn"[^>]*data-view/.test(idxHtml));
     // 禁 break-all：只认「规则里真的用了」，注释里提到这个词（作为禁令说明）不算
     const cssRulesOnly = themeCssText.replace(/\/\*[\s\S]*?\*\//g, '');

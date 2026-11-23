@@ -26,7 +26,7 @@ import { log, tailLog } from './lib/log.mjs';
 import { getConfig, tryGetConfig, getProvider, bindInboundEndpoint } from './lib/config.mjs';
 import { statsSnapshot, flushStats } from './lib/stats.mjs';
 import { listModels, resolveModelRoute, defaultProvider, peekModelsKnown, checkProviderCatalog } from './lib/models.mjs';
-import { providersView, createProvider, updateProvider, deleteProvider, saveRemoteProjects, tvOpenCodeStatus, tvOpenCodePreview, saveTvOpenCodeSettings } from './lib/providers-admin.mjs';
+import { providersView, createProvider, updateProvider, deleteProvider, saveRemoteProjects, syncSettingsStatus, saveSyncSettings } from './lib/providers-admin.mjs';
 import { forward, readRequestBody, withUpstreamModel } from './lib/proxy-openai.mjs';
 import { handleAnthropicInbound, handleOpenAIToAnthropic } from './lib/proxy-anthropic.mjs';
 import { checkClientAuth } from './lib/gwauth.mjs';
@@ -40,7 +40,6 @@ import {
 import { startReportJob, getReportJob, listReports, getReport, deleteReport } from './lib/report/generate.mjs';
 import { buildHome } from './lib/home.mjs';
 import { httpError, sendJson, extractModel } from './lib/util.mjs';
-import { startTvServer } from './lib/tv-server.mjs';
 import { startSyncServer } from './lib/sync-server.mjs';
 import { startSyncClient } from './lib/sync-client.mjs';
 import { envOf } from './lib/env.mjs';
@@ -299,17 +298,15 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, ...saveRemoteProjects(payload.remoteProjects, { port: PORT }) });
     }
 
-    // 电视 OpenCode 多源：读枢纽源/spoke 投稿状态；写 opencodeSource / publishOpenCode（热生效）。
-    if (url === '/admin/tv-opencode') {
+    // Mac↔Mac 同步开关：读两端（枢纽 gateway.sync / 客户端 gateway.syncClient）当前状态；
+    // 写只收两个布尔（syncEnabled / syncClientEnabled）。与 providers 写操作同一威胁模型
+    // （回环 + POST 强制 JSON）；enabled 启动时才读，响应里带 restartRequired 提示重启。
+    if (url === '/admin/sync-settings') {
       if (req.method === 'GET') {
         if (!isLocalHost(req)) {
           return sendJson(res, 403, { error: { message: '仅允许通过 127.0.0.1/localhost 访问此端点', type: 'forbidden' } });
         }
-        // ?preview=1 → 附带与电视同源的汇聚帧，供管理台监控卡；&rich=1 → 大屏监控档
-        const wantPreview = /[?&]preview=1\b/.test(req.url || '');
-        const wantRich = /[?&]rich=1\b/.test(req.url || '');
-        if (!wantPreview) return sendJson(res, 200, tvOpenCodeStatus());
-        return tvOpenCodePreview({ rich: wantRich }).then((body) => sendJson(res, 200, body));
+        return sendJson(res, 200, syncSettingsStatus());
       }
       if (req.method === 'POST') {
         if (!isLocalHost(req)) {
@@ -324,7 +321,7 @@ const server = http.createServer(async (req, res) => {
         if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
           return sendJson(res, 400, { error: { message: '请求体须为 JSON 对象', type: 'bad_request' } });
         }
-        return sendJson(res, 200, saveTvOpenCodeSettings(payload, { port: PORT }));
+        return sendJson(res, 200, saveSyncSettings(payload, { port: PORT }));
       }
       return sendJson(res, 405, { error: { message: '此端点仅支持 GET/POST', type: 'method_not_allowed' } });
     }
@@ -620,16 +617,13 @@ server.listen(PORT, HOST, () => {
   log(`统一订阅网关就绪: http://${HOST}:${PORT}/v1 → 上游 [${names}]`
     + `（OpenAI /v1/* 透传或翻译；Anthropic /v1/messages 直通或翻译）`
     + (config.gateway?.clientToken ? '；客户端鉴权已启用' : '；未配置客户端鉴权'));
-  // 电视工作台：同进程第二监听（gateway.tv，默认关闭）。主监听上面的 HOST/PORT 不动。
-  tvReady = startTvServer();
   // Mac↔Mac 同步：同进程另一监听（gateway.sync，默认关闭）。不挂 /admin、/v1。
   syncReady = startSyncServer();
   // Mac↔Mac 同步客户端（gateway.syncClient，默认关闭）：本机当 spoke 拉枢纽，不另起监听。
   syncClientReady = startSyncClient();
 });
 
-/** 电视 / 同步监听 / 同步客户端（未启用时为 null）：退出时一起关。 */
-let tvReady = null;
+/** 同步监听 / 同步客户端（未启用时为 null）：退出时一起关。 */
 let syncReady = null;
 let syncClientReady = null;
 
@@ -637,7 +631,6 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
   process.on(sig, () => {
     log(`收到 ${sig}，退出`);
     flushStats();
-    Promise.resolve(tvReady).then((tv) => { try { tv?.server.close(); } catch {} });
     Promise.resolve(syncReady).then((s) => { try { s?.server.close(); } catch {} });
     try { syncClientReady?.stop?.(); } catch {}
     server.close(() => process.exit(0));

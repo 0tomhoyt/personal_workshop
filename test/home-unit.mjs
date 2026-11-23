@@ -462,7 +462,7 @@ check('非法 quota.kind 丢弃（不阻塞配置加载）', () => {
 });
 
 group('首屏响应组装');
-const { buildHome } = await import('../lib/home.mjs');
+const { buildHome, runningMs, usageToday } = await import('../lib/home.mjs');
 const noSpend = () => ({ today: 0, days30: 0 });
 const noQuota = () => ({ state: 'none', at: null, error: null, tiers: [] });
 
@@ -476,7 +476,7 @@ await checkAsync('待办：counts.open = in_progress + pending', async () => {
   assert.equal(h.todos.counts.in_progress, 1);
   assert.equal(h.todos.counts.pending, 2);
 });
-await checkAsync('usage 节：与电视快照同一 usageToday 口径，注入的 stats 同源不重查', async () => {
+await checkAsync('usage 节：usageToday 口径，注入的 stats 同源不重查', async () => {
   const stats = {
     today: { req: 12, tin: 300, tout: 45, cost: 0.5 },
     hours: Array.from({ length: 24 }, (_, i) => ({ req: i })),
@@ -578,6 +578,25 @@ await checkAsync('runningMs 透传给前端（进行中待办带时长）', asyn
       spans: [{ id: 's', start: 1000, end: null }] },
   ], now: 61_000, providers: [], spend: noSpend, quota: noQuota });
   assert.equal(h.todos.items[0].runningMs, 60_000);
+});
+
+check('runningMs：闭合段相加、未闭合段算到 now、坏段与无段跳过', () => {
+  assert.equal(runningMs({ spans: [{ start: 1000, end: 3000 }, { start: 5000, end: 5500 }] }, 9999), 2500);
+  assert.equal(runningMs({ spans: [{ start: 1000, end: null }] }, 4000), 3000);
+  assert.equal(runningMs({ spans: [{ start: 0, end: 10 }, { start: 5, end: 1 }, null] }, 100), 0);
+  assert.equal(runningMs({}, 100), 0);
+  assert.equal(runningMs(null, 100), 0);
+});
+
+check('usageToday：Top 3 模型按请求数占份额，费用四位小数', () => {
+  const u = usageToday({
+    today: { req: 10, tin: 100, tout: 50, cost: 1.23456 },
+    hours: Array.from({ length: 24 }, (_, i) => ({ req: i })),
+    models: [{ model: 'a', req: 6 }, { model: 'b', req: 3 }, { model: 'c', req: 1 }, { model: 'd', req: 0 }],
+  });
+  assert.deepEqual(u.topModels.map((m) => m.model), ['a', 'b', 'c']);
+  assert.deepEqual(u.topModels.map((m) => m.share), [0.6, 0.3, 0.1]);
+  assert.equal(u.costUsd, 1.2346);
 });
 
 console.log(`\n结果: ${passed} 通过${failures.length ? `, ${failures.length} 失败 — ${failures.join(' / ')}` : ', 0 失败'}`);

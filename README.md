@@ -79,7 +79,7 @@ flowchart LR
     A --> U2
     A --> U3
     A --> U4
-    T["电视屏保 / 另一台 Mac"] -. "LAN 只读快照" .-> W
+    T["另一台 Mac（同步客户端）"] -. "gateway.sync 同步" .-> W
 ```
 
 > 客户端只认网关一个地址一套 token；上游订阅的凭证全部由网关注入，业务配置里不保存任何密钥。
@@ -92,7 +92,7 @@ flowchart LR
 |---|---|
 | `server.mjs` | 入口：HTTP 服务 + 路由分发 + healthz/admin 端点（Node ≥18 零依赖） |
 | `lib/` | 服务端模块：config（providers.json）/ models（模型目录与路由）/ upstream（统一上游请求）/ auth/（cannwork、static 凭证链）/ translate/（Anthropic↔OpenAI 双向翻译）/ proxy-openai、proxy-anthropic（两条入站管道）/ stats / log / gwauth / util / todos（工作台待办）/ report（总结管线：四源适配器 + 素材收集 + 生成状态机）/ report-prompts（总结 prompt 与阈值，调质量改这里） |
-| `index.html` | 单页应用（`http://127.0.0.1:8484/`）：左栏两级导航，八个视图——首屏 / OpenCode 电视墙 / 待办 / 汇报 / 总览 / 统计 / 诊断 / 配置 |
+| `index.html` | 单页应用（`http://127.0.0.1:8484/`）：左栏两级导航，七个视图——首屏 / 待办 / 汇报 / 总览 / 统计 / 诊断 / 配置 |
 | `theme.css` | 共享主题：令牌 / 骨架 / 左栏布局契约 / 通用组件（`/theme.css` 提供） |
 | `providers.template.json` | providers.json 模板（install.sh 首次安装时生成到运行时目录） |
 | `test/mock-upstream.mjs` `test/smoke.mjs` | 端到端冒烟测试：mock 双协议上游 + 三百余项断言（`node test/smoke.mjs`） |
@@ -407,61 +407,6 @@ hairline 平面节 + 信号橙 + 刻度尺额度）→ 遥测 · 电光（青柠
   （旧版的系统热键 / 一键切换 toggle 功能已于 2026-10-28 移除；曾装过热键 LaunchAgent 的
   机器重跑 `./install.sh` 或 `./uninstall.sh` 会自动清掉遗留。）
 
-## 电视工作台（Aerial 屏保，只读，默认关闭）
-
-Aerial（`0tomhoyt/aerial-tv`）的 `Workbench` 屏保在客厅电视上显示一页大字待办 + 今日用量。
-管理台 `#opencode` 页与电视同源，右下「⛶ 大屏监控」展开 rich 档全屏面板（工具时间线 /
-计划任务 / 最近会话）：
-
-![OpenCode 大屏监控：当前会话 + 工具时间线 + 计划任务 + 最近会话卡](docs/img/opencode-board.png)
-数据由网关**同进程**再开一个只挂白名单的 LAN 监听提供——`8484` 的绑定与鉴权**一行不动**，
-`/admin/*`、`/v1/*` 不会因为开这个功能而暴露到局域网。
-
-```jsonc
-"gateway": {
-  "clientToken": "sk-gw-…",
-  "tv": {
-    "enabled": false,                              // 默认关闭；true 且 tokens 非空才监听
-    "port": 8490,
-    "bind": "0.0.0.0",                             // 只走局域网；别填 127.0.0.1
-    "tokens": [{ "name": "客厅", "token": "<随机长串>" }],  // 每台电视一枚，自己生成
-    "allowedCidrs": ["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12", "127.0.0.1/32", "::1/128"],
-    "cacheSeconds": 5,
-    "maxPerMinute": 30
-  }
-}
-```
-
-- **只认三个路由**：`GET /tv/v1/snapshot`、`GET /tv/v1/opencode`（2–6 KB 聚合快照，ETag + `If-None-Match` → 304）、
-  `GET /tv/v1/health`。其余一切路径（含 `/admin/*`、`/v1/*`、`/`）一律 **404**。
-- OpenCode 多源（枢纽汇聚）：`gateway.tv.opencodeSource` = `local`|`auto`|`spoke:<deviceId>`；spoke 经 `PUT /sync/v1/opencode` 投稿（`gateway.syncClient.publishOpenCode` 默认 false）；出口 JSON 带 `source`。管理台首屏「电视 OpenCode 源」小卡可切换。
-- **管理台大屏监控**：`#opencode` 页预览卡右下「⛶ 大屏监控」按钮 → 全屏暗色面板（Esc 退出），
-  与电视同源（`GET /admin/tv-opencode?preview=1&rich=1`，仅回环）。rich 档放宽提取上限
-  （tools 24 / sessions 8 / tasks 20 / title 160，出口 32KB 兜底），面板展示工具时间线、
-  计划任务进度条、最近会话卡；小卡仍按瘦帧（电视 6KB 契约不变）。spoke 也会额外投一帧
-  rich（`PUT /sync/v1/opencode?rich=1`，32KB 上限，旧 hub 拒收不影响瘦帧上墙）。
-- **四道门，顺序固定**：Host 必须是 IP 字面量或 `.local`（挡 DNS rebinding，外部域名 403）→
-  来源必须命中 `allowedCidrs`（非私网 403）→ 路由白名单（其余 404）→ `X-Aerial-Token`
-  （`timingSafeEqual`，缺/错 401）→ 每 token 每分钟 30 次（超限 429）；失败尝试另按来源 IP 限速，
-  token 不能被无限猜。与 `clientToken` 相同的 token 会在加载配置时被丢弃并记一条警告。
-- **TV token 与 `clientToken` 完全独立**，电视拿不到网关全权凭证；每台电视一枚，吊销 =
-  从 `tokens` 里删掉那一项（热生效，下一请求即 401）。日志只记 token 名/前缀 + 来源 IP + 状态码。
-- **监听开关要重启**（`enabled` / `port` / `bind` 启动时读取）：运行期把 `enabled` 改成 false 不会关掉已经起来的监听；`tokens` / `allowedCidrs` / `maxPerMinute` 热生效。
-  `allowedCidrs` 一旦填了就**完全按它匹配**（不是叠加默认值）：想保留下面那条本机 curl 自检，
-  记得把 `127.0.0.1/32`（IPv6 再加 `::1/128`）一起写上。
-- **威胁模型（如实说明）**：家庭 LAN 上是**明文 HTTP**，同网段设备可嗅探到 TV token——它能读到的
-  只有待办标题/项目/紧急度/备注前 80 字与今日用量，不能调用模型、改配置或读凭证。要更强隔离就用
-  独立 VLAN / 自签 HTTPS（v1 未做）。**不要**把 `bind` 改成公网可达地址。
-- **怎么关**：`gateway.tv.enabled` 改回 `false` 并重启；或 `tokens` 清空（同样不监听）；
-  或直接从 `providers.json` 删掉 `tv` 节。删掉后电视屏保显示「离线 · 显示 HH:MM 的数据」。
-- 快照由 `lib/tv-snapshot.mjs` 从 `listTodos()` + `statsSnapshot()` 现算：不下发 `spans` /
-  `perf` / `days[]` / `prices`，`runningMs`、`doneToday` 由 Mac 算好，电视不做时间戳推导。
-- 自检（Mac 本机，回环在默认白名单里）：
-  ```bash
-  curl -s -H "X-Aerial-Token: <token>" http://127.0.0.1:8490/tv/v1/snapshot | head -c 600
-  curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8490/admin/stats   # 期望 404
-  ```
-
 ## Mac↔Mac 同步（`gateway.sync`，默认关闭）
 
 枢纽机（建议常开的 Mac mini）同进程再开一个只挂 `/sync/v1/*` 的监听（默认端口 **8491**），
@@ -484,18 +429,22 @@ Aerial（`0tomhoyt/aerial-tv`）的 `Workbench` 屏保在客厅电视上显示�
 
 - **白名单路由**：`GET /sync/v1/health`、`GET /sync/v1/snapshot?since=`、`POST /sync/v1/todos`、
   `PATCH|PUT /sync/v1/todos/:id`、`DELETE /sync/v1/todos/:id`、`GET|PUT /sync/v1/config`、
-  `GET|POST /sync/v1/stats`、`GET /sync/v1/opencode`（spoke 列表）、`PUT /sync/v1/opencode[?rich=1]`
-  （spoke 投稿）。其余（含 `/admin/*`、`/v1/*`）**404**。
-- **鉴权**：`Authorization: Bearer <token>` 或 `X-Workshop-Token`（`timingSafeEqual`）；与 `clientToken` /
-  TV token 不得相同（配置加载时丢弃并告警）。
+  `GET|POST /sync/v1/stats`。其余（含 `/admin/*`、`/v1/*`）**404**。
+- **鉴权**：`Authorization: Bearer <token>` 或 `X-Workshop-Token`（`timingSafeEqual`）；与 `clientToken`
+  不得相同（配置加载时丢弃并告警）。
 - **快照**：`rev` 暂等于 `updated_at`；`?since=` 只回此后有变更的待办。冲突：PATCH 带过期 `rev` → **409**。
 - **同步什么、不同步什么**：`providers` / `routing` / `pricing` / `workbench` 会同步
-（`gateway.sync` / `gateway.syncClient` / `gateway.tv` 是本机角色键，永不被覆盖）；
+  （`gateway.sync` / `gateway.syncClient` 是本机角色键，永不被覆盖；已移除的电视墙遗留的 `gateway.tv`
+  节同样只留在本机、不随同步外传）；
   **`monitors`（显示器拓扑）永不同步**——它描述的是这台机器接了哪块屏、走哪个 VCP 值，
   两台机器通常完全不同。把枢纽的屏 UUID 搬到另一台会让那台的 m1ddc 全部失败；反过来
   没配 `monitors` 的机器会把对方的配置覆盖成空、回落到内置示例 UUID。
-- **怎么开（枢纽，不动现网 8484 时可先换端口测）**：在运行时 `providers.json` 填好 `gateway.sync`，
-  `enabled: true`，放一枚长随机 token，然后重启该网关进程（或 `./install.sh` 装到运行时目录后再启）。
+- **怎么开（枢纽，不动现网 8484 时可先换端口测）**：在运行时 `providers.json` 填好 `gateway.sync`
+  的 tokens，然后重启该网关进程（或 `./install.sh` 装到运行时目录后再启）。
+- **管理台开关**：配置页「Mac↔Mac 同步」卡（`GET/POST /admin/sync-settings`，仅回环）可看两端
+  状态并一键开关 `gateway.sync.enabled` / `gateway.syncClient.enabled`——前置不满足（hub 缺 tokens、
+  spoke 缺 url/token）时按钮置灰并说明；**开关落盘后需重启生效**（enabled 启动时才读）。
+  tokens / url / intervalSec 等仍在 `providers.json` 手工维护，管理台不碰明文 token。
 - **LAN 自检（无需 Tailscale）**：
   ```bash
   curl -s -H "Authorization: Bearer <token>" http://127.0.0.1:8491/sync/v1/health
@@ -515,7 +464,8 @@ Aerial（`0tomhoyt/aerial-tv`）的 `Workbench` 屏保在客厅电视上显示�
   }
   ```
   合并规则：按 id，远端 `rev`（= `updated_at`）严格更新才覆盖；删除走墓碑——本机删除
-  推 DELETE、拉取方向按墓碑删本机副本（30 天 TTL）；改 enabled/url 需重启。
+  推 DELETE、拉取方向按墓碑删本机副本（30 天 TTL）；改 enabled/url 需重启
+  （enabled 也可在管理台配置页开关，url 仍手工配）。
 - **测试**：`node test/sync-unit.mjs`（纯函数）、`node test/sync.mjs`（临时目录起网关，不碰 8484）。
 - **桌面 iCloud**：两台 Mac 若同步 Desktop，源码 worktree / 枢纽数据不要放在会互踩的桌面路径。
 
@@ -565,7 +515,6 @@ node test/robustness.mjs          # 稳健性回归（Multi-byte / 断流 / 原�
 | `PGW_REPORT_RETRY_DELAY_MS` | `1500` | 报告两级总结失败重试间隔 |
 | `PGW_REPORT_BODY_TIMEOUT_MS` | `120000` | 报告上游响应体读取的整体 deadline |
 | `PGW_SKIP_LAUNCHCTL` | 空 | 设 1 跳过 launchctl 步骤（脚本演练；旧名 CGP_SKIP_LAUNCHCTL 也认） |
-| `PGW_OPENCODE_TV_DEMO` | 空 | 设 1 强制 OpenCode 电视演示帧（联调用） |
 
 ## 回滚（完全撤销）
 

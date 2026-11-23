@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目概述
 
-**个人网关（personal_gateway，仓库目录仍名 personal_workshop）= 统一订阅 API 网关 + 待办 + AI 工作总结**。网关部分：把多个订阅服务（CANNWork、Kimi For Coding、GLM Coding Plan 等）集中接入一个本地网关，本机所有 Agent（zcode CLI、Claude Code、opencode 等）统一调用。按请求体里的**模型名**路由到对应订阅（providers.json 声明），自动注入该订阅凭证；同协议**原样直通**，跨协议走**双向翻译**。工作台部分（同一页的左栏第一组）：跨 agent 的**待办事项**（`/v1/todos`，人与 agent 共用）+ **时间段 AI 工作总结**（读 Claude Code / zcode / opencode / Cursor 四个 agent 的本地会话记录 → 两级总结成给上级的汇报）。**管理台与工作台是同一个页面（`index.html`）、八个视图**，左栏两级分组导航（#opencode 电视墙页内含全屏大屏监控面板，非独立视图）。
+**个人网关（personal_gateway，仓库目录仍名 personal_workshop）= 统一订阅 API 网关 + 待办 + AI 工作总结**。网关部分：把多个订阅服务（CANNWork、Kimi For Coding、GLM Coding Plan 等）集中接入一个本地网关，本机所有 Agent（zcode CLI、Claude Code、opencode 等）统一调用。按请求体里的**模型名**路由到对应订阅（providers.json 声明），自动注入该订阅凭证；同协议**原样直通**，跨协议走**双向翻译**。工作台部分（同一页的左栏第一组）：跨 agent 的**待办事项**（`/v1/todos`，人与 agent 共用）+ **时间段 AI 工作总结**（读 Claude Code / zcode / opencode / Cursor 四个 agent 的本地会话记录 → 两级总结成给上级的汇报）。**管理台与工作台是同一个页面（`index.html`）、七个视图**，左栏两级分组导航。
 
 - **零依赖 + 模块化**：无 package.json / node_modules，只用 Node ≥ 18 内置模块 + spawn 系统 `sqlite3`，`server.mjs` 入口 + `lib/` 若干 ESM 模块。没有构建、lint；测试是 `node test/smoke.mjs`（mock 上游端到端 + fixture 数据源，不依赖真实订阅与真实 agent 数据）。
 - **语言约定**：注释、文档、commit message 全部使用中文，与现有风格保持一致。
@@ -39,24 +39,7 @@ lib/config.mjs        providers.json 加载/校验/热重载（baseUrl 归一化
                       非数组/空数组整键忽略）
 lib/providers-admin.mjs  管理台对 providers.json 的增删改（写前整体校验 + 防自环、
                       原子落盘 0600、读视图只出 token 掩码、编辑留空 token=沿用）
-lib/gwauth.mjs        客户端 Bearer token 校验（timingSafeEqual；safeEqual 与 TV token 校验共用）
-lib/tv-opencode.mjs   电视 OpenCode 战况墙（纯函数 + 读 session_v2）：idle/running/done 帧，ETag 忽略 now/elapsedMs/tools.at；
-                      rich 档（管理台大屏监控）：tools 24/sessions 8/tasks 20/title 160，出口 32KB 兜底，电视 6KB 契约不变
-                      （最新会话与 sessions 小卡同口径只取顶层会话——parent_id IS NULL，
-                      subagent 的 time_updated 最新会把主卡换成 explore）
-lib/tv-opencode-hub.mjs
-                      OpenCode 多源枢纽：spokeFrames（有界：僵尸 >450s 淘汰、设备 ≤16、
-                      读路径同样清理）；deviceId 首认领制（别的 token 冒名 → 409）；
-                      投稿入站走键白名单 + 嵌套逐字段校验（session/plan/tools 都不
-                      放过，junk 键曾能透传到电视出口）；resolveOpenCodeForTv 按
-                      local/auto/spoke:* 选帧，出口带 source
-lib/tv-snapshot.mjs   电视工作台快照（纯函数）：listTodos()+statsSnapshot() → 2–6 KB JSON，
-                      裁掉 spans/perf/days[]/prices、note/标题截断、服务端算好 runningMs/doneToday；
-                      ETag 只哈希数据本身（不含 now/runningMs，否则每分钟都 304 不命中）
-lib/tv-server.mjs     电视 LAN 监听（gateway.tv，默认关闭；同进程第二监听，8484 一行不动）：
-                      白名单 GET /tv/v1/snapshot|opencode|health，其余 404；Host 反 rebinding → 来源
-                      allowedCidrs → 白名单 → X-Aerial-Token（timingSafeEqual）→ 30 次/分钟/token
-                      （日志只记 token 名/前缀 + IP + 状态码）
+lib/gwauth.mjs        客户端 Bearer token 校验（timingSafeEqual；safeEqual 与同步 token 校验共用）
 lib/quota.mjs          编码套餐额度查询（Kimi / 智谱 / CANNWork 三种）：
                       Kimi、智谱按 baseUrl 的 **host** 认家数（不按路径），额度 URL = 该
                       provider 的 origin + 该家固定路径（两家都与对话接口同源），
@@ -79,15 +62,10 @@ lib/sync-server.mjs   同步监听（gateway.sync，默认关闭，端口 8491�
                       Bearer 或 X-Workshop-Token；不挂 /admin、/v1；默认 CIDR 含 Tailscale。
                       删除幂等（再删 204）；PATCH/POST 撞墓碑：不新于墓碑 → 409 带
                       deleted 墓碑，新于墓碑 → 复活（LWW；复活判定认 rev 即使请求体
-                      只带 rev 不带 updated_at）；
-                      PUT /sync/v1/opencode[?rich=1] 收 spoke 的 OpenCode 投稿帧
-                      （瘦 6KB 电视契约 / rich 32KB 大屏监控档，同 deviceId 覆盖）
+                      只带 rev 不带 updated_at）；每 token 限速器也在这里
 lib/sync-client.mjs   同步客户端（gateway.syncClient，默认关闭）：spoke 轮询枢纽 snapshot，
                       按 id/rev 合并待办、按墓碑删除；本地删除推 DELETE（404 视为删成）；
-                      OpenCode 投稿（publishOpenCode）每轮投两帧：**先瘦后 rich**——hub
-                      对同 deviceId 单槽覆盖（后到赢），顺序反了 rich 永远被瘦帧盖掉、
-                      大屏监控档对 spoke 源从不生效；旧 hub 拒收 rich 只记日志，不影响
-                      上墙；不另起监听
+                      不另起监听
 lib/sync-config.mjs   可同步配置的抽取/合并。**本机事实键 SYNC_LOCAL_ONLY_KEYS = ['monitors']**
                       永不进同步：显示器拓扑（哪块屏、哪个 VCP）绑的是本机硬件，两台机器
                       可以完全不同。两个方向的坏法——拉取方向：spoke 拿枢纽的屏 UUID 去
@@ -206,7 +184,7 @@ lib/report/generate.mjs 报告生成状态机：单任务串行（409）、colle
 lib/report-prompts.mjs 两级总结 prompt + 压缩/脱敏阈值**全部集中在此**——调汇报质量只改这里。
                       成稿**正文按待办分节**（每条 80-150 字，不再是每节 3 条长 bullet）、
                       未归属工作进末尾「## 其他」一行一条，整体 ≤700 字
-index.html            单页外壳：左栏两级分组导航（工作台 / 管理台）+ 八个视图（#opencode 含全屏大屏监控面板）
+index.html            单页外壳：左栏两级分组导航（工作台 / 管理台）+ 七个视图
                       （首屏 / 待办 / 汇报 / 总览 / 统计 / 诊断 / 配置）全部逻辑内联在一段脚本里。
                       首屏（#home）：左待办右订阅卡，数据走 GET /admin/home；额度 60 秒缓存，
                       切走时停轮询。
@@ -250,24 +228,15 @@ theme.css             共享主题：令牌 / 骨架 / 左栏布局契约 / 通�
   `input` 也可写成 `"target":"<输入源名字>"`）/ POST `/admin/monitors/rename`
   `{"input":n,"name":...}` 或 `{"display":...,"name":...}`，name 空串=恢复编号；
   远程项目标签：POST `/admin/workbench/remote-projects` `{"remoteProjects":["黄区"]}`
-  （写 providers.json 的 workbench 节，空数组=清空并删键） |
+  （写 providers.json 的 workbench 节，空数组=清空并删键）；
+  Mac↔Mac 同步开关：GET `/admin/sync-settings` 两端（hub/spoke）状态（token 只出名字）、
+  POST `{"syncEnabled"|"syncClientEnabled": bool}` 只收两个布尔——开启方向先按归一化结果
+  验前置（hub 需 tokens 非空、spoke 需 url+token），不满足 400 不落盘；
+  **enabled 启动时才读，写完必须重启**（响应带 restartRequired；tokens/url 仍手工配） |
 
 URL 容忍 `/v1/v1/...` 叠加前缀。restart/stop/config/providers/monitors 仅接受回环 Host（防 DNS
 rebinding）；providers 写操作（POST/PUT）、显示器切换与改名（POST）、远程项目（POST）
 另强制 `application/json`（跨站表单伪造不出，防 CSRF）。
-
-### 电视工作台监听（gateway.tv，第二监听，默认关闭）
-
-`server.mjs` 在主监听启动后调 `startTvServer()`（`lib/tv-server.mjs`）另起一个 HTTP server；
-**主监听的 `HOST`/`listen(PORT, HOST)` 一行不动**。`gateway.tv.enabled !== true` 或 `tokens` 为空时
-完全不建监听；`port`/`bind`/`enabled` 启动时读取（改了要重启），`tokens`/`allowedCidrs`/限速
-每请求现读（吊销即时生效；限速上限 `maxPerMinute` 也现读）。`allowedCidrs` 填了就**完全按它匹配**（不叠加默认值；默认值含回环，
-自填时要显式保留 `127.0.0.1/32` 才能本机自检）。请求顺序：Host（只收 IP 字面量与 `.local`）→ 来源 `allowedCidrs` →
-路由白名单（`/tv/v1/snapshot`、`/tv/v1/health`，其余含 `/admin/*`、`/v1/*` 一律 404）→
-`X-Aerial-Token`（timingSafeEqual；与 `clientToken` 相同的一律在配置层被丢弃）→ 每 token 30 次/分钟，
-失败尝试另按来源 IP 限速（3 倍额度），401 不是可以无限猜的。
-快照由 `lib/tv-snapshot.mjs` 从 `listTodos()` + `statsSnapshot()` 现算，不上 spans/perf/days/prices。
-测试：`node test/tv-unit.mjs`（纯函数）、`node test/tv.mjs`（起真实网关的端到端）。
 
 ### 关键设计约束（改代码前想清楚）
 
@@ -299,8 +268,7 @@ User-Agent 取的**产品名/版本**（剥掉 OS 注释与括号，超长截断
 `<a href="#v">`（可中键新开、可复制、Tab 可达），由 `hashchange` 驱动切视图：
 
 ```
-工作台  [默认展开]     首屏 #home（落地默认）· OpenCode #opencode（含全屏大屏监控，
-                       #monitor 深链直开面板）· 待办 #todos · 汇报 #report
+工作台  [默认展开]     首屏 #home（落地默认）· 待办 #todos · 汇报 #report
 管理台  [默认收起]     总览 #overview · 统计 #traffic · 诊断 #test · 配置 #providers
 ```
 
@@ -319,8 +287,7 @@ User-Agent 取的**产品名/版本**（剥掉 OS 注释与括号，超长截断
   `#stats-7`/`#stats-30`→统计并预选区间、`#workbench`→待办。
 - **落地顺序 = 有效 hash > `/workbench`（强制待办）> `#home`。不再读 `gw-view` 记忆**——
   首屏的用途是「打开就看」，记住上次视图与它直接冲突（写入仍保留，读取路径已删）。
-- 数字键 1–8 按左栏顺序切视图（输入控件内不抢键；大屏监控全屏开着时整个不抢——
-  setView 用 replaceState 不触发 hashchange，底下换页用户看不见）。
+- 数字键 1–7 按左栏顺序切视图（输入控件内不抢键）。
 - 徽标：工作台「待办」=未完成数（pending+in_progress）、「汇报」=存档数；管理台组头=
   凭证异常 provider 数；「诊断」=最近 80 行错误行数。今日完成数在待办页说明行。
 

@@ -267,68 +267,7 @@
   .home-right { padding: 23px; }
   .home-topline, .home-side-head, .home-list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .home-topline, .home-hero, .home-quicklinks, .home-list-head, #homeTodos, .home-side-head, #homeProv { position: relative; }
-  /* ---- OpenCode / 电视墙独立页 ---------------------------------------- */
-  .oc-page { display: flex; flex-direction: column; gap: 14px; }
-  .oc-hero {
-    position: relative; overflow: hidden;
-    border: 1px solid var(--line); border-radius: 18px;
-    background:
-      radial-gradient(900px 220px at 12% -40%, rgba(var(--amber-rgb), .18), transparent 55%),
-      linear-gradient(145deg, var(--panel), var(--panel-2));
-    box-shadow: var(--card-shadow);
-    padding: 18px 20px 16px;
-  }
-  .oc-hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .oc-role {
-    display: inline-flex; align-items: center; gap: 7px;
-    padding: 4px 11px; border-radius: 999px;
-    font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase;
-    border: 1px solid var(--line); background: var(--inset); color: var(--dim);
-  }
-  .oc-role.hub { border-color: rgba(var(--amber-rgb), .45); color: var(--amber-hi); background: rgba(var(--amber-rgb), .08); }
-  .oc-role.spoke { border-color: rgba(var(--green-rgb), .4); color: var(--green); background: rgba(var(--green-rgb), .08); }
-  .oc-role i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
-  .oc-hero h3 { margin: 10px 0 6px; font: 500 clamp(22px, 2.4vw, 28px)/1.2 var(--serif); letter-spacing: -.02em; color: var(--ink); }
-  .oc-hero .oc-lead { margin: 0; font: 13.5px/1.55 var(--sans); color: var(--dim); max-width: 62ch; }
-  .oc-explain { margin: 12px 0 0; padding: 0; border: 0; background: none; font: 13px/1.55 var(--sans); color: var(--dim); }
-  .oc-explain b { color: var(--ink); font-weight: 600; }
-  .oc-explain ul { margin: 8px 0 0; padding-left: 1.15em; }
-  .oc-explain li { margin: 4px 0; }
-  .oc-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(300px, .95fr); gap: 14px; align-items: stretch; }
-  @media (max-width: 980px) { .oc-grid { grid-template-columns: 1fr; } }
-  .oc-panel {
-    position: relative; min-width: 0;
-    border: 1px solid var(--line); border-radius: 16px;
-    background: linear-gradient(160deg, var(--panel), var(--panel-2));
-    box-shadow: var(--card-shadow);
-    padding: 16px 17px 15px;
-  }
-  .oc-panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-  .oc-panel-head h3 { margin: 0; font: 600 14px var(--sans); letter-spacing: .01em; color: var(--ink); }
-  .oc-meta { font: 10.5px var(--mono); color: var(--faint); letter-spacing: .04em; }
-  .oc-section { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
-  .oc-section:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
-  .oc-section-title { font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-bottom: 8px; }
-  .oc-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
-  .oc-row label { font: 12.5px var(--sans); color: var(--dim); min-width: 4.5em; }
-  .oc-row select, .oc-row button {
-    font: 12.5px var(--sans); padding: 7px 12px; border-radius: 9px;
-    border: 1px solid var(--line); background: var(--inset); color: var(--ink);
-  }
-  .oc-row select { min-width: 11.5em; }
-  .oc-row button.primary { background: var(--amber); border-color: transparent; color: #1a1206; font-weight: 650; }
-  .oc-row button.primary:hover { filter: brightness(1.05); }
-  .oc-tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font: 11px var(--mono); letter-spacing: .03em; border: 1px solid var(--line); background: var(--inset); }
-  .oc-tag.on { border-color: rgba(var(--green-rgb), .45); color: var(--green); background: rgba(var(--green-rgb), .08); }
-  .oc-tag.off { opacity: .78; }
-  .oc-readonly {
-    margin-top: 6px; padding: 10px 12px; border-radius: 12px;
-    border: 1px solid var(--line); background: rgba(var(--amber-rgb), .04);
-    font: 13px/1.45 var(--sans); color: var(--dim);
-  }
-  .oc-readonly b { color: var(--ink); }
-  .oc-spokes { margin-top: 8px; font: 12px/1.55 var(--mono); color: var(--faint); }
-  /* ---- 可选皮肤「刻度」（html[data-skin="scale"]）：首屏与 OpenCode 页的结构覆盖 ----
+  /* ---- 可选皮肤「刻度」（html[data-skin="scale"]）：首屏的结构覆盖 ----
      令牌层在 theme.css；这里只管页面内嵌样式。classic 下一字不生效。 */
   html[data-skin="scale"] .home-left, html[data-skin="scale"] .home-right {
     border-radius: 2px; background: var(--panel);
@@ -347,12 +286,6 @@
     filter: none; background: var(--amber); box-shadow: none;
   }
   html[data-skin="scale"] .chart .bar.zero { background: var(--line-soft); box-shadow: none; }
-  html[data-skin="scale"] .oc-hero {
-    border-radius: 2px; background: var(--panel);
-  }
-  html[data-skin="scale"] .oc-panel { border-radius: 2px; background: var(--panel); }
-  html[data-skin="scale"] .oc-role, html[data-skin="scale"] .oc-tag, html[data-skin="scale"] .oc-readonly { border-radius: 2px; }
-  html[data-skin="scale"] .oc-row select, html[data-skin="scale"] .oc-row button { border-radius: 3px; }
   html[data-skin="scale"] .husage { border-radius: 2px; background: var(--inset); }
   /* ---- 纸面精修：巨大等宽数字是主角，装饰退后 ---- */
   /* 主标题里的计数字：serif → 特大等宽（tabular），「5」是整屏第一视觉 */
@@ -437,119 +370,6 @@
   html[data-skin="fx"] .home-head em {
     font-family: var(--mono); font-weight: 650; letter-spacing: -.03em;
   }
-  .oc-spokes b { color: var(--dim); font-weight: 600; }
-  /* 预览做成「小电视」 */
-  .oc-preview {
-    position: relative; min-height: 280px; padding: 0; overflow: hidden;
-    border: 1px solid var(--line); border-radius: 16px;
-    background: #0b0f14;
-    box-shadow: var(--card-shadow), inset 0 0 0 1px rgba(255,255,255,.04);
-  }
-  .oc-preview::before {
-    content: ""; position: absolute; inset: 0;
-    background:
-      radial-gradient(600px 180px at 20% 0%, rgba(90,200,250,.12), transparent 50%),
-      radial-gradient(500px 200px at 90% 10%, rgba(191,139,255,.1), transparent 45%),
-      linear-gradient(180deg, #121821, #0b0f14 55%);
-    pointer-events: none;
-  }
-  .oc-preview-inner { position: relative; z-index: 1; padding: 16px 16px 14px; color: #e8eef7; min-height: 280px; display: flex; flex-direction: column; }
-  .oc-preview .oc-kicker { font: 600 10px var(--mono); letter-spacing: .16em; color: rgba(232,238,247,.45); text-transform: uppercase; }
-  .oc-preview .oc-title { font: 500 20px/1.25 var(--serif); margin: 10px 0 6px; color: #f4f7fc; letter-spacing: -.01em; }
-  .oc-preview .oc-step { font: 12.5px/1.45 var(--sans); color: rgba(232,238,247,.72); margin: 0 0 10px; }
-  .oc-preview .oc-tools { font: 11.5px/1.5 var(--mono); color: rgba(232,238,247,.48); flex: 1; }
-  .oc-preview .oc-empty { color: rgba(232,238,247,.45); font: 13px var(--sans); margin: auto 0; text-align: center; }
-  .oc-preview .oc-empty.bad { color: #ff8f8f; }
-  .oc-srcpill {
-    display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; width: fit-content;
-    padding: 4px 11px; border-radius: 999px;
-    border: 1px solid rgba(90,200,250,.35);
-    font: 11px var(--mono); color: #9ad8ff; background: rgba(90,200,250,.08);
-  }
-  .oc-srcpill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #5ac8fa; box-shadow: 0 0 8px #5ac8fa; }
-  .oc-preview-foot { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.06); font: 11px var(--mono); color: rgba(232,238,247,.4); display: flex; justify-content: space-between; gap: 8px; }
-
-  /* ---- 大屏监控模式（oc-board）：fixed 全屏暗色面板，与 #opencode 页同源数据 -------- */
-  .oc-board {
-    position: fixed; inset: 0; z-index: 90; display: none;
-    flex-direction: column; padding: 22px clamp(18px, 3vw, 44px) 20px;
-    background:
-      radial-gradient(900px 300px at 15% -10%, rgba(90,200,250,.1), transparent 55%),
-      radial-gradient(700px 260px at 92% 0%, rgba(191,139,255,.09), transparent 50%),
-      linear-gradient(180deg, #10151d, #0b0f14 60%);
-    color: #e8eef7; overflow-y: auto;
-  }
-  .oc-board.open { display: flex; }
-  .oc-board-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: 0 0 auto; }
-  .oc-board-top .oc-srcpill { margin-top: 0; }
-  .oc-board-title { font: 500 clamp(18px, 2vw, 24px)/1.2 var(--serif); color: #f4f7fc; letter-spacing: -.01em; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-  .oc-board-close {
-    font: 600 11.5px var(--mono); letter-spacing: .04em; color: #e8eef7;
-    padding: 7px 14px; border-radius: 9px; border: 1px solid rgba(255,255,255,.18);
-    background: rgba(255,255,255,.06); cursor: pointer;
-  }
-  .oc-board-close:hover { background: rgba(255,255,255,.12); }
-  .oc-board-grid {
-    display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr);
-    /* 行高钳在分到的 flex 高度内：grid 默认按内容撑行、溢出可见，24 行时间线曾
-       画到下方会话卡区域（纵向重叠的根因）；minmax(0,1fr) + 卡片 min-height:0
-       让高度约束传进 .oc-tl（它自己 overflow-y:auto），时间线在卡内滚动 */
-    grid-template-rows: minmax(0, 1fr);
-    gap: 14px; margin-top: 14px; flex: 1 1 auto; min-height: 0;
-  }
-  /* 窄屏折单列：flex:1 会把 grid 高度锁死在剩余空间里，第二张卡被压扁且内容裁掉。
-     改回自然高度，整页滚动看全。 */
-  @media (max-width: 980px) {
-    .oc-board-grid { grid-template-columns: 1fr; flex: 0 0 auto; min-height: 0; }
-    .oc-board-card .oc-tasks { max-height: 320px; }
-    .oc-tl { max-height: 320px; }
-  }
-  .oc-board-card {
-    border: 1px solid rgba(255,255,255,.08); border-radius: 14px;
-    background: rgba(255,255,255,.028);
-    padding: 15px 16px 13px; min-width: 0; min-height: 0; display: flex; flex-direction: column;
-  }
-  .oc-board-card h4 { margin: 0 0 10px; font: 600 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: rgba(232,238,247,.42); }
-  /* 任务列表填满右卡：grid stretch 只拉卡片壳，内容要 flex:1 才跟得上（否则下半截空白） */
-  .oc-board-card .oc-tasks { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-  .oc-board-meta { display: flex; gap: 16px; flex-wrap: wrap; font: 12px var(--mono); color: rgba(232,238,247,.62); margin-bottom: 10px; }
-  .oc-board-meta b { color: #e8eef7; font-weight: 600; }
-  .oc-bar { height: 5px; border-radius: 999px; background: rgba(255,255,255,.09); overflow: hidden; margin: 4px 0 12px; }
-  .oc-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #5ac8fa, #9ad8ff); transition: width .4s ease; }
-  .oc-tl { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; min-height: 120px; }
-  .oc-tl-row {
-    display: flex; gap: 10px; align-items: baseline; font: 12px/1.5 var(--mono);
-    color: rgba(232,238,247,.75); padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,.025);
-    min-width: 0;  /* flex 子项默认 min-width:auto，长命令文本曾撑破行宽把布局顶破 */
-  }
-  .oc-tl-row .g { flex: 1; min-width: 0; color: rgba(232,238,247,.5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .oc-tl-row .t { color: rgba(232,238,247,.38); font-size: 10.5px; white-space: nowrap; }
-  .oc-tl-row .n { color: #9ad8ff; white-space: nowrap; }
-  .oc-tl-row.failed .n { color: #ff8f8f; }
-  .oc-tl-row.running .n { color: #7ee2a8; }
-  .oc-task { display: flex; gap: 9px; align-items: baseline; font: 13px/1.55 var(--sans); color: rgba(232,238,247,.82); padding: 5px 2px; }
-  .oc-task .m { font: 11px var(--mono); white-space: nowrap; }
-  .oc-task.done { color: rgba(232,238,247,.42); text-decoration: line-through; text-decoration-color: rgba(232,238,247,.25); }
-  .oc-task.running { color: #f4f7fc; }
-  .oc-task.running .m { color: #7ee2a8; }
-  .oc-task.pending .m { color: rgba(232,238,247,.3); }
-  .oc-board-sessions {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 14px;
-    flex: 0 0 auto; min-height: 0;
-    /* 会话卡数量多时这块高度不设上限， 曾把工具时间线按出可视区、底部重叠 */
-  }
-  .oc-sess {
-    border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(255,255,255,.028);
-    padding: 10px 12px; min-width: 0; display: flex; flex-direction: column; gap: 4px;
-  }
-  .oc-sess-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font: 10.5px var(--mono); color: rgba(232,238,247,.45); }
-  .oc-sess .ttl { font: 500 13px/1.35 var(--sans); color: #e8eef7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .oc-sess .sub { font: 11px var(--mono); color: rgba(232,238,247,.5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .oc-sess.running { border-color: rgba(126,226,168,.35); }
-  .oc-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: rgba(232,238,247,.35); margin-right: 5px; vertical-align: 1px; }
-  .oc-sess.running .oc-dot { background: #7ee2a8; box-shadow: 0 0 8px rgba(126,226,168,.7); }
-  .oc-sess.failed .oc-dot { background: #ff8f8f; }
-  .oc-sess.done .oc-dot { background: #9ad8ff; }
 
   .home-date { font: 500 10.5px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
   .home-local { display: inline-flex; align-items: center; gap: 6px; font: 600 9px var(--mono); letter-spacing: .12em; color: var(--green); }
@@ -805,7 +625,6 @@
         <button class="grouphead" data-group-toggle="workbench" aria-expanded="true" aria-controls="sub-workbench"><span class="caret">▾</span><span class="gname">工作台</span></button>
         <div class="groupsub" id="sub-workbench">
           <a class="viewbtn" href="#home"><span class="vname">首屏</span></a>
-          <a class="viewbtn" href="#opencode"><span class="vname">OpenCode</span></a>
           <a class="viewbtn" href="#todos"><span class="vname">待办</span><span class="vbadge" id="vbTodoN" hidden></span></a>
           <a class="viewbtn" href="#report"><span class="vname">汇报</span><span class="vbadge" id="vbReport" hidden></span></a>
         </div>
@@ -1044,7 +863,19 @@
 
       <section class="sec">
         <div class="sechead">
-          <span class="idx">02</span><h2>服务控制</h2><span class="en">Service</span><span class="spacer"></span>
+          <span class="idx">02</span><h2>Mac↔Mac 同步</h2><span class="en">Sync</span><span class="spacer"></span>
+          <span class="note">开关写入 providers.json · 重启服务后生效</span>
+        </div>
+        <div class="card">
+          <div class="scroll"><table class="tbl" id="syncTbl"><tr><td class="dim">加载中…</td></tr></table></div>
+          <div id="syncMsg" style="font-size:12.5px;margin-top:9px" hidden></div>
+          <div class="opt" style="margin-top:9px">本卡只管两个总开关；token、枢纽地址、轮询间隔等仍在 providers.json 的 <code>gateway.sync</code> / <code>gateway.syncClient</code> 手工配置。关闭＝暂停拉取，本地待办与统计不丢；删除靠墓碑（30 天 TTL），停超 30 天再开，期间另一台删掉的待办可能复活。</div>
+        </div>
+      </section>
+
+      <section class="sec">
+        <div class="sechead">
+          <span class="idx">03</span><h2>服务控制</h2><span class="en">Service</span><span class="spacer"></span>
           <span class="note">重启会中断进行中的请求；停止后所有 agent 无法调用模型</span>
         </div>
         <div class="card">
@@ -1077,7 +908,6 @@
           </div>
           <div class="home-quicklinks">
             <a href="#todos">进入待办 <span>→</span></a>
-            <a href="#opencode">OpenCode / 电视墙 <span>→</span></a>
             <a href="#report">生成工作汇报 <span>↗</span></a>
           </div>
           <div class="home-list-head"><b>当前队列</b><span>Focus queue</span></div>
@@ -1094,44 +924,6 @@
       </div>
     </section>
 
-
-    <!-- 00b OpenCode / 电视墙：监控 + 信号源/投稿（独立页，不放进订阅脉搏） -->
-    <section class="view" data-view="opencode">
-      <section class="sec">
-        <div class="sechead">
-          <span class="idx">00</span><h2>OpenCode · 电视墙</h2><span class="en">TV wall</span>
-          <span class="spacer"></span>
-          <span class="note" id="ocNote">按角色显示：枢纽切源 · 投稿端开关</span>
-          <button type="button" id="ocRefresh">刷新</button>
-        </div>
-        <div class="oc-page">
-          <div class="oc-hero" id="ocHero">
-            <div class="oc-hero-top">
-              <span class="oc-role" id="ocRoleBadge"><i></i><span>…</span></span>
-              <span class="oc-meta" id="ocHostMeta">…</span>
-            </div>
-            <h3 id="ocHeroTitle">OpenCode 上墙</h3>
-            <p class="oc-lead" id="ocHeroLead">加载中…</p>
-            <div class="oc-explain" id="ocExplain"></div>
-          </div>
-          <div class="oc-grid">
-            <div class="oc-panel">
-              <div class="oc-panel-head">
-                <h3 id="ocCtrlTitle">控制</h3>
-                <span class="oc-meta" id="ocCtrlMeta"></span>
-              </div>
-              <div id="ocControls"><span class="dim">加载中…</span></div>
-            </div>
-            <div class="oc-preview" id="ocPreview">
-              <div class="oc-preview-inner">
-                <div class="oc-kicker">TV preview</div>
-                <div class="oc-empty">加载中…</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </section>
 
     <!-- 01 待办 -->
     <section class="view" data-view="todos">
@@ -1224,29 +1016,6 @@
   </main>
 </div>
 
-<!-- 大屏监控模式：fixed 全屏，与电视/预览同源（?rich=1 富帧），Esc 退出；在 main 之外，不算视图 -->
-<div class="oc-board" id="ocBoard" tabindex="-1">
-  <div class="oc-board-top">
-    <span class="oc-srcpill" id="ocBoardSrc">…</span>
-    <span class="oc-meta" id="ocBoardStatus" style="color:rgba(232,238,247,.55)"></span>
-    <h3 class="oc-board-title" id="ocBoardTitle">大屏监控</h3>
-    <button type="button" class="oc-board-close" id="ocBoardClose">退出 · Esc</button>
-  </div>
-  <div class="oc-board-grid">
-    <div class="oc-board-card">
-      <h4>当前会话</h4>
-      <div class="oc-board-meta" id="ocBoardMeta"></div>
-      <div class="oc-bar"><i id="ocBoardBar" style="width:0%"></i></div>
-      <h4>工具时间线</h4>
-      <div class="oc-tl" id="ocBoardTools"><span style="color:rgba(232,238,247,.4);font:12px var(--sans)">暂无工具动态</span></div>
-    </div>
-    <div class="oc-board-card">
-      <h4>计划任务</h4>
-      <div id="ocBoardTasks" class="oc-tasks"><span style="color:rgba(232,238,247,.4);font:12px var(--sans)">暂无任务</span></div>
-    </div>
-  </div>
-  <div class="oc-board-sessions" id="ocBoardSessions"></div>
-</div>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -1254,14 +1023,14 @@ const fmtDur = (s) => s >= 3600 ? `${s/3600|0}时${s%3600/60|0}分` : s >= 60 ? 
 let models = [];
 let gwToken = null;
 
-/* ---- 视图切换：两级分组导航 + hash 深链 + localStorage 记忆 + 数字键 1-8 ----
+/* ---- 视图切换：两级分组导航 + hash 深链 + localStorage 记忆 + 数字键 1-7 ----
    左栏是两组可折叠分组（工作台 / 管理台），子项是 <a href="#v"> 真链接——
    可中键新开、可复制、Tab 可达；视图切换由 hashchange 驱动，不写 JS 导航。 */
-const VIEW_IDS = ['home', 'opencode', 'todos', 'report', 'overview', 'traffic', 'test', 'providers'];
+const VIEW_IDS = ['home', 'todos', 'report', 'overview', 'traffic', 'test', 'providers'];
 // 旧版 hash 深链兼容：性能已并入「统计」、日志已并入「诊断」、工作台已并入「待办」
 const VIEW_ALIASES = { latency: 'traffic', log: 'test', stats: 'traffic', workbench: 'todos' };
 // 视图 → 所属分组（用于「当前视图的组自动展开」）
-const VIEW_GROUP = { home: 'workbench', opencode: 'workbench', todos: 'workbench', report: 'workbench', overview: 'console', traffic: 'console', test: 'console', providers: 'console' };
+const VIEW_GROUP = { home: 'workbench', todos: 'workbench', report: 'workbench', overview: 'console', traffic: 'console', test: 'console', providers: 'console' };
 const GROUPS_KEY = 'gw-groups';
 let curView = 'todos';
 
@@ -1307,10 +1076,9 @@ function setView(v, { push = true } = {}) {
   maybeFetchStats();
   maybeFetchLog();
   if (v === 'overview') loadMonitors();
+  if (v === 'providers') loadSyncSettings(); // 开关状态以切进去那一刻的文件为准
   if (v === 'home') loadHome();
   else scheduleHomePoll(); // 切走：清掉首屏定时器，不留后台轮询
-  if (v === 'opencode') loadOpenCodePage();
-  else scheduleOpenCodePoll(); // 切走：清掉 OpenCode 页轮询
 }
 
 // ── 首屏（#home）────────────────────────────────────────────────────────────
@@ -1421,373 +1189,6 @@ const HOME_SPEND_DISCLAIMER = (q, days30) => q && q.state !== 'none' && q.tiers?
   && q.tiers.some((t) => t.remainingPct < 80) && days30 < 0.5;
 
 
-// ── OpenCode / 电视墙独立页（#opencode）────────────────────────────────
-let ocTimer = null;
-let ocBoardOpen = false;   // 大屏监控模式：开着时轮询带 ?rich=1，rich 帧是瘦帧超集，小卡/面板同吃一份数据
-
-function scheduleOpenCodePoll() {
-  if (ocTimer) { clearTimeout(ocTimer); ocTimer = null; }
-  if (curView !== 'opencode' && !ocBoardOpen) return;
-  ocTimer = setTimeout(() => { if (curView === 'opencode' || ocBoardOpen) loadOpenCodePage(); }, 5_000);
-}
-
-document.getElementById('ocRefresh')?.addEventListener('click', () => loadOpenCodePage());
-let ocPageSeq = 0; // 乱序防护：5s 轮询、切视图即时拉、开面板即时拉三方并发，晚到旧响应不回填
-async function loadOpenCodePage() {
-  const box = $('ocControls');
-  if (!box && !ocBoardOpen) return;
-  const seq = ++ocPageSeq;
-  try {
-    // 面板开着 → rich 帧（超集）；否则瘦帧。切视图后大屏仍继续轮询（面板盖全屏，正常用不到）
-    const d = await jf(`/admin/tv-opencode?preview=1${ocBoardOpen ? '&rich=1' : ''}`);
-    if (seq !== ocPageSeq) return;
-    // 4xx/5xx 的 JSON 错误壳如实抛出（曾落进「未识别为枢纽或投稿端」分支，
-    // 把瞬时故障误导成配置错误）
-    if (d && d.error) throw new Error(d.error.message || '端点返回错误');
-    if (box) renderOpenCodePage(d);
-    if (ocBoardOpen) renderOcBoard(d);
-  } catch (e) {
-    if (seq !== ocPageSeq) return;
-    if (box) box.innerHTML = `<span class="bad">读状态失败：${esc(e.message || e)}</span>`;
-    if (ocBoardOpen) renderOcBoard({ previewError: e?.message || String(e) });
-  }
-  scheduleOpenCodePoll();
-}
-
-/** OpenCode 页角色：有 syncClient 一律按投稿端（spoke）渲染——即使本机也开了 gateway.tv。 */
-function ocIsSpoke(d) { return !!d?.syncClientEnabled; }
-function ocIsHub(d) { return !!d?.tvEnabled && !ocIsSpoke(d); }
-
-/** 枢纽视角的源文案（「本机」= mini）。 */
-function ocHubSourceLabel(src) {
-  const s = String(src || 'local');
-  if (s === 'local') return '本机 OpenCode';
-  if (s === 'auto') return '自动（有 MacBook 在投且 running 则跟它，否则本机）';
-  if (s.startsWith('spoke:')) return `MacBook 投稿（${s.slice(6)}）`;
-  return s;
-}
-
-/** 投稿端只读源文案：禁止「本机（mini）」；local 明确写成 Mac mini。 */
-function ocSpokeSourceLabel(src) {
-  const s = String(src || 'local');
-  if (s === 'local') return 'Mac mini 自己的 OpenCode';
-  if (s === 'auto') return '自动（由 Mac mini 在「本机 / MacBook 投稿」间切换）';
-  if (s.startsWith('spoke:')) return `MacBook 投稿（${s.slice(6)}）`;
-  return s;
-}
-
-function ocSourceKindText(source, { asSpoke = false } = {}) {
-  if (!source || typeof source !== 'object') return '未知';
-  // 角标必须跟 source 一致，禁止「Mac mini · <本机 hostname>」混称。
-  // local → 枢纽主机名（投稿端页不拼本机 host，只标 Mac mini）
-  // spoke → 投稿端 id/名
-  if (source.kind === 'local') {
-    if (asSpoke) return 'Mac mini';
-    const host = source.host || 'mini';
-    return `本机 · ${host}`;
-  }
-  if (source.kind === 'spoke') {
-    const id = source.id || source.host || 'macbook';
-    return asSpoke ? String(id) : `MacBook 投稿 · ${id}`;
-  }
-  return JSON.stringify(source);
-}
-
-function renderOpenCodeExplain(d) {
-  const el = $('ocExplain');
-  const badge = $('ocRoleBadge');
-  const title = $('ocHeroTitle');
-  const lead = $('ocHeroLead');
-  const note = $('ocNote');
-  const ctrlTitle = $('ocCtrlTitle');
-  if (ocIsSpoke(d)) {
-    if (badge) { badge.className = 'oc-role spoke'; badge.innerHTML = '<i></i><span>投稿端 · MacBook</span>'; }
-    if (title) title.textContent = '向 mini 投稿，不上墙决策';
-    if (lead) lead.textContent = '电视永远只连 Mac mini。本页不切信号源——「本机」只表示这台 MacBook 要不要把 OpenCode 帧发给 mini。';
-    if (note) note.textContent = '投稿端：本机投稿开关 · 源由 mini 决定';
-    if (ctrlTitle) ctrlTitle.textContent = '本机投稿';
-    if (el) el.innerHTML = `<ul>
-        <li>电视<strong>永远只连 Mac mini</strong>，不会直接连这台电脑。</li>
-        <li><strong>电视看哪台会话</strong>请到 Mac mini 的本页切换（此处只读）。</li>
-        <li>默认<strong>关闭投稿</strong>；合盖或不需要上墙时保持关闭即可。</li>
-      </ul>`;
-  } else if (ocIsHub(d)) {
-    if (badge) { badge.className = 'oc-role hub'; badge.innerHTML = '<i></i><span>枢纽 · Mac mini</span>'; }
-    if (title) title.textContent = '客厅电视看谁的 OpenCode';
-    if (lead) lead.textContent = '电视只配对本机。在这里选择墙上跟「本机 OpenCode」、还是跟「MacBook 投稿」，或交给自动。';
-    if (note) note.textContent = '枢纽：切源 · 看 MacBook 投稿状态';
-    if (ctrlTitle) ctrlTitle.textContent = '信号源';
-    if (el) el.innerHTML = `<ul>
-        <li>电视<strong>永远只连本机</strong>（地址/端口不变）。</li>
-        <li>选项：<strong>本机 OpenCode</strong> / <strong>MacBook 投稿</strong> / <strong>自动</strong>。</li>
-        <li>MacBook 须先打开投稿，墙上才会有笔记本会话可切。</li>
-      </ul>`;
-  } else {
-    if (badge) { badge.className = 'oc-role'; badge.innerHTML = '<i></i><span>未配置</span>'; }
-    if (title) title.textContent = '尚未启用电视墙';
-    if (lead) lead.textContent = '打开 gateway.tv（mini）或 gateway.syncClient（MacBook）后刷新本页。';
-    if (el) el.innerHTML = '';
-  }
-}
-
-// ── 大屏监控模式 ────────────────────────────────────────────────────────
-// 与小卡同源（面板开着时轮询 ?rich=1 富帧：tools 24 / sessions 8 / tasks 20）。
-// 相对时间全在浏览器端算（帧里带 at/now），渲染纯函数不依赖外部状态。
-
-function ocFmtDur(ms) {
-  const s = Math.max(0, Math.round(ms / 1000));
-  if (s < 60) return `${s}s`;
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m${s % 60 ? (m < 10 ? String(s % 60).padStart(2, '0') : '') + 's' : ''}`;
-  const h = Math.floor(m / 60);
-  return `${h}h${m % 60 ? String(m % 60).padStart(2, '0') + 'm' : ''}`;
-}
-function ocFmtAgo(at, now) {
-  if (!at || !now) return '';
-  return ocFmtDur(now - at) + ' 前';
-}
-function ocFmtTokens(n) {
-  const v = Number(n) || 0;
-  if (v >= 1e6) return (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M';
-  if (v >= 1e3) return (v / 1e3).toFixed(v >= 1e4 ? 0 : 1) + 'k';
-  return String(v);
-}
-const OC_STATUS_TXT = { running: '运行中', waiting: '等待', done: '完成', failed: '失败', idle: '空闲' };
-const OC_TASK_MARK = { done: '✓', running: '▸', pending: '·' };
-
-function renderOcBoard(d) {
-  const board = $('ocBoard');
-  if (!board || !d) return;
-  // 预览失败不要装成正常：不查 previewError 时面板会把「失败」渲染成「空闲 · live」
-  if (d.previewError) {
-    const failEl = $('ocBoardMeta');
-    if (failEl) failEl.innerHTML = `<span class="bad">预览失败：${esc(d.previewError)}（下轮 5s 重试）</span>`;
-    return;
-  }
-  const f = d.preview;
-  const now = Number(f?.now) || Date.now();
-
-  const srcEl = $('ocBoardSrc');
-  if (srcEl) srcEl.textContent = ocSourceKindText(f?.source, { asSpoke: ocIsSpoke(d) }) || '未知源';
-
-  const stEl = $('ocBoardStatus');
-  if (stEl) {
-    const st = f?.status || 'idle';
-    const bits = [OC_STATUS_TXT[st] || st];
-    if (f?.elapsedMs) bits.push(ocFmtDur(f.elapsedMs));
-    if (f?.tokens) bits.push(ocFmtTokens(f.tokens) + ' tok');
-    bits.push(f?.online === false ? 'offline' : 'live');
-    if (d.rich) bits.push('rich');
-    stEl.textContent = bits.join(' · ');
-  }
-
-  const titleEl = $('ocBoardTitle');
-  if (titleEl) titleEl.textContent = f?.title || '空闲 / 无标题会话';
-
-  const metaEl = $('ocBoardMeta');
-  if (metaEl) {
-    const s = f?.session || {};
-    const row = [];
-    if (s.project) row.push(`项目 <b>${esc(s.project)}</b>`);
-    if (s.branch) row.push(`分支 <b>${esc(s.branch)}</b>`);
-    if (s.model) row.push(`模型 <b>${esc(s.model)}</b>`);
-    if (s.agent) row.push(`agent <b>${esc(s.agent)}</b>`);
-    if (f?.stepIndex != null && f?.stepTotal != null) row.push(`步骤 <b>${f.stepIndex}/${f.stepTotal}</b>`);
-    if (f?.step) row.push(`<span style="color:#9ad8ff">${esc(f.step)}</span>`);
-    metaEl.innerHTML = row.length ? row.join(' &nbsp;·&nbsp; ') : '<span style="color:rgba(232,238,247,.4)">无会话元信息</span>';
-  }
-
-  const bar = $('ocBoardBar');
-  if (bar) bar.style.width = `${Math.round(Math.max(0, Math.min(1, Number(f?.progress) || 0)) * 100)}%`;
-
-  const tlEl = $('ocBoardTools');
-  if (tlEl) {
-    const tools = Array.isArray(f?.tools) ? f.tools : [];
-    tlEl.innerHTML = tools.length
-      ? tools.map((t) => {
-          const ago = ocFmtAgo(t.at, now);
-          return `<div class="oc-tl-row ${esc(t.status || '')}">
-            <span class="t">${esc(ago)}</span><span class="n">${esc(t.name || 'tool')}</span>
-            <span class="g">${esc(t.target || '')}</span></div>`;
-        }).join('')
-      : '<span style="color:rgba(232,238,247,.4);font:12px var(--sans)">暂无工具动态</span>';
-  }
-
-  const taskEl = $('ocBoardTasks');
-  if (taskEl) {
-    const tasks = Array.isArray(f?.plan?.tasks) ? f.plan.tasks : [];
-    taskEl.innerHTML = tasks.length
-      ? tasks.map((t) => `<div class="oc-task ${esc(t.state || 'pending')}">
-          <span class="m">${OC_TASK_MARK[t.state] || '·'}</span><span>${esc(t.title || '')}</span></div>`).join('')
-      : '<span style="color:rgba(232,238,247,.4);font:12px var(--sans)">暂无任务</span>';
-  }
-
-  const sessEl = $('ocBoardSessions');
-  if (sessEl) {
-    const list = Array.isArray(f?.sessions) ? f.sessions : [];
-    sessEl.innerHTML = list.length
-      ? list.map((s) => {
-          const st = s.status || 'idle';
-          return `<div class="oc-sess ${esc(st)}">
-            <div class="oc-sess-top"><span>${esc(s.project || '')}</span><span>${esc(ocFmtAgo(s.at, now))}</span></div>
-            <div class="ttl">${esc(s.title || '无标题')}</div>
-            <div class="sub"><i class="oc-dot"></i>${esc(OC_STATUS_TXT[st] || st)}${s.step ? ' · ' + esc(s.step) : ''}</div>
-          </div>`;
-        }).join('')
-      : '<span style="color:rgba(232,238,247,.4);font:12px var(--sans);grid-column:1/-1">暂无历史会话</span>';
-  }
-}
-
-function setOcBoard(open) {
-  const board = $('ocBoard');
-  if (!board) return;
-  ocBoardOpen = !!open;
-  board.classList.toggle('open', ocBoardOpen);
-  if (ocBoardOpen) {
-    board.focus();
-    // 深链可分享/可收藏：开面板时把 hash 归一成 #monitor
-    if (location.hash !== '#monitor') history.replaceState(null, '', '#monitor');
-    loadOpenCodePage(); // 立刻拉一次 rich 帧，不等 5s tick
-  } else {
-    // 关面板：把 #monitor 归一回 #opencode（不触发 hashchange，replaceState 不入历史）
-    if (location.hash === '#monitor') history.replaceState(null, '', '#opencode');
-    scheduleOpenCodePoll(); // 回到普通节奏（视图在 opencode 则继续，否则停）
-  }
-}
-$('ocBoardClose')?.addEventListener('click', () => setOcBoard(false));
-addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && ocBoardOpen) { e.stopPropagation(); setOcBoard(false); }
-}, true);
-
-function renderOpenCodePage(d) {
-  const box = $('ocControls');
-  const prev = $('ocPreview');
-  const meta = $('ocHostMeta');
-  if (!box || !d) return;
-
-  renderOpenCodeExplain(d);
-
-  const src = d.opencodeSource || 'local';
-  const spokes = Array.isArray(d.spokes) ? d.spokes : [];
-  const spokeOpts = spokes.map((s) => s.deviceId).filter(Boolean);
-  const options = new Set(['local', 'auto', 'macbook', ...spokeOpts]);
-  if (String(src).startsWith('spoke:')) options.add(src.slice(6));
-  // 枢纽下拉：「本机」= 这台 mini；绝不写「本机（mini）」这种给笔记本看的歧义句
-  const optHtml = [...options].map((id) => {
-    const val = (id === 'local' || id === 'auto') ? id : `spoke:${id}`;
-    const label = id === 'local' ? '本机 OpenCode'
-      : id === 'auto' ? '自动'
-      : `MacBook 投稿（${id}）`;
-    return `<option value="${esc(val)}"${val === src ? ' selected' : ''}>${esc(label)}</option>`;
-  }).join('');
-
-  const pubOn = d.publishOpenCode === true;
-  const isSpoke = ocIsSpoke(d);
-  const isHub = ocIsHub(d);
-
-  if (meta) {
-    meta.textContent = isSpoke
-      ? `${d.host || ''} · sync → mini`
-      : (isHub ? `${d.host || ''} · TV :8490` : (d.host || ''));
-  }
-  const ctrlMeta = $('ocCtrlMeta');
-  if (ctrlMeta) ctrlMeta.textContent = isSpoke ? (pubOn ? '投稿中' : '默认关闭') : ocHubSourceLabel(src);
-
-  const spokeLines = spokes.length
-    ? spokes.map((s) => {
-        const age = Math.round((Number(s.ageMs) || 0) / 1000);
-        const tag = s.stale ? '过期' : (s.status || 'idle');
-        return `<div><b>${esc(s.deviceId)}</b> · ${esc(tag)} · ${age}s 前${s.title ? ' · ' + esc(s.title) : ''}</div>`;
-      }).join('')
-    : '<div>尚无投稿（MacBook 默认关）</div>';
-
-  let body = '';
-  if (isSpoke) {
-    body = `
-    <div class="oc-section">
-      <div class="oc-section-title">电视信号源（只读）</div>
-      <div class="oc-readonly">由 <b>Mac mini</b> 决定 · 本机配置：${esc(ocSpokeSourceLabel(src))}（mini 的实际选择以 mini 为准）</div>
-    </div>
-    <div class="oc-section">
-      <div class="oc-section-title">本机投稿</div>
-      <div class="oc-row">
-        <span class="oc-tag ${pubOn ? 'on' : 'off'}">${pubOn ? '开' : '关（默认）'}</span>
-        <button type="button" id="ocTogglePub">${pubOn ? '关闭本机投稿' : '打开本机投稿'}</button>
-      </div>
-      <div class="dim" style="font-size:12px;margin-top:8px;line-height:1.45">这里的「本机」= <b>这台 MacBook</b>。打开后才会把本机 OpenCode 帧发给 mini。</div>
-    </div>`;
-  } else if (isHub) {
-    body = `
-    <div class="oc-section">
-      <div class="oc-section-title">墙上看谁</div>
-      <div class="oc-row">
-        <label for="ocSource">信号源</label>
-        <select id="ocSource">${optHtml}</select>
-        <button type="button" class="primary" id="ocSaveSource">应用</button>
-      </div>
-      <div class="dim" style="font-size:12px;margin-top:8px">当前：${esc(ocHubSourceLabel(src))}</div>
-    </div>
-    <div class="oc-section">
-      <div class="oc-section-title">MacBook 投稿</div>
-      <div class="oc-tag off">开关在 MacBook 上</div>
-      <div class="oc-spokes" style="margin-top:10px">${spokeLines}</div>
-    </div>`;
-  } else {
-    body = `<p class="hsub">未识别为枢纽或投稿端（检查 gateway.tv / syncClient）。</p>`;
-  }
-  box.innerHTML = body;
-
-  if (prev) {
-    const frame = d.preview;
-    const wrap = (inner) => `<div class="oc-preview-inner">${inner}</div>`;
-    if (d.previewError) {
-      prev.innerHTML = wrap(`<div class="oc-kicker">TV preview</div><div class="oc-empty bad">预览失败：${esc(d.previewError)}</div><div class="oc-preview-foot"><span></span><button type="button" id="ocOpenBoard" style="font:inherit;color:#9ad8ff;background:none;border:none;cursor:pointer;padding:0;letter-spacing:.02em">⛶ 大屏监控</button></div>`);
-    } else if (!frame) {
-      prev.innerHTML = wrap(`<div class="oc-kicker">TV preview</div><div class="oc-empty">暂无上墙帧</div><div class="oc-preview-foot"><span></span><button type="button" id="ocOpenBoard" style="font:inherit;color:#9ad8ff;background:none;border:none;cursor:pointer;padding:0;letter-spacing:.02em">⛶ 大屏监控</button></div>`);
-    } else {
-      const srcTxt = ocSourceKindText(frame.source, { asSpoke: isSpoke });
-      const tools = Array.isArray(frame.tools) ? frame.tools.slice(0, 5) : [];
-      const toolLine = tools.length
-        ? tools.map((x) => esc(x.name || x.target || x.command || 'tool')).join(' · ')
-        : '（无工具动态）';
-      const footL = frame.online === false ? 'offline' : 'live';
-      const footR = frame.demo ? 'demo' : (isSpoke ? 'mirror' : 'hub');
-      prev.innerHTML = wrap(`
-        <div class="oc-kicker">TV preview · 与客厅同源</div>
-        <div class="oc-srcpill">${esc(srcTxt)}</div>
-        <div class="oc-title">${esc(frame.title || '空闲 / 无标题会话')}</div>
-        <div class="oc-step">${esc(frame.status || 'idle')}${frame.step ? ' · ' + esc(frame.step) : ''}${frame.stepIndex != null && frame.stepTotal != null ? ` · ${frame.stepIndex}/${frame.stepTotal}` : ''}</div>
-        <div class="oc-tools">${toolLine}</div>
-        <div class="oc-preview-foot"><span>${footL} · ${footR}</span><button type="button" id="ocOpenBoard" style="font:inherit;color:#9ad8ff;background:none;border:none;cursor:pointer;padding:0;letter-spacing:.02em">⛶ 大屏监控</button></div>`);
-    }
-    $('ocOpenBoard')?.addEventListener('click', () => setOcBoard(true));
-  }
-
-  $('ocSaveSource')?.addEventListener('click', async () => {
-    const v = $('ocSource')?.value || 'local';
-    try {
-      const r = await fetch('/admin/tv-opencode', {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ opencodeSource: v }),
-      });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j?.error?.message || r.status);
-      await loadOpenCodePage();
-    } catch (e) { showErr(`切换信号源失败：${e.message || e}`); }
-  });
-  $('ocTogglePub')?.addEventListener('click', async () => {
-    try {
-      const r = await fetch('/admin/tv-opencode', {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ publishOpenCode: !pubOn }),
-      });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j?.error?.message || r.status);
-      await loadOpenCodePage();
-    } catch (e) { showErr(`切换投稿失败：${e.message || e}`); }
-  });
-}
-
 function renderHome(d) {
   homeData = d; // 皮肤切换时要原样重渲染（环 ↔ 刻度尺），缓存最近一份
   const t = d.todos || { counts: {}, items: [], hidden: 0 };
@@ -1819,8 +1220,8 @@ function renderHome(d) {
     ? items.map(row).join('') + (t.hidden > 0 ? `<div class="hmore">还有 ${t.hidden} 条…</div>` : '')
     : '<div class="hmore">暂时没有待办。</div>';
 
-  // 今日用量（全网关，与电视屏保同一份 usageToday 口径）：请求数大字 + tokens/花费
-  // 一行 + 24 根小时柱。没有流量就画 0——空卡比缺卡诚实，也和电视屏保对得齐。
+  // 今日用量（全网关）：请求数大字 + tokens/花费一行 + 24 根小时柱。
+  // 没有流量就画 0——空卡比缺卡诚实。
   const u = d.usage || {};
   const hours = Array.isArray(u.hours) ? u.hours : [];
   const maxReq = Math.max(...hours, 0);
@@ -1862,9 +1263,6 @@ addEventListener('keydown', (e) => {
   // 输入控件里不抢按键；仅无修饰键的数字键切视图（顺序同左栏从上到下）。
   // IME 组合期同理不抢：拼音/候选框里敲数字（keydown 带着 isComposing）不该跳视图，
   // 与 / 聚焦、Esc 清空两个快捷键的守卫口径一致。
-  // 大屏监控全屏时整个不抢：面板盖着全屏，底下换视图用户看不见（setView 用
-  // replaceState 也不触发 hashchange，连关面板的反向逻辑都带不动），纯无声换页
-  if (ocBoardOpen) return;
   if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -1889,17 +1287,13 @@ addEventListener('keydown', (e) => {
   const hashView = viewForHash(h);
   const start = hashView || (onWorkbench ? 'todos' : 'home');
   setView(start, { push: false });
-  // #monitor 冷启动：直接进大屏（可收藏成「监控屏」书签/独立窗口）
-  if (h === 'monitor') setOcBoard(true);
   // 从 /workbench 进来：把地址归一到 /#<当前视图>，刷新与再收藏都一致
   if (onWorkbench) history.replaceState(null, '', '/#' + curView);
 })();
 // hash → 视图。真链接 #todos…、旧别名（latency/log/stats/workbench）、
-// 旧区间形态 #stats-7/#stats-30（落统计；区间由 applyStatsHash 另设）、
-// #monitor（OpenCode 大屏监控快捷方式：落 opencode 页并直接开面板）都在这里归一，
+// 旧区间形态 #stats-7/#stats-30（落统计；区间由 applyStatsHash 另设）都在这里归一，
 // 冷启动与页内 hash 变化走同一条判断，不会出现「新开标签能用、页内粘贴不认」。
 function viewForHash(h) {
-  if (h === 'monitor') return 'opencode';
   if (/^stats-/.test(h)) return 'traffic';
   const v = VIEW_ALIASES[h] || h;
   return VIEW_IDS.includes(v) ? v : null;
@@ -1912,11 +1306,6 @@ addEventListener('hashchange', () => {
   if (v && v !== curView) setView(v, { push: false });
   // 已经停在统计页时粘贴 #stats-30 也要换区间（视图没变，视图分支不会触发）
   applyStatsHash();
-  // #monitor：进页后直接开大屏（v===null 时不动——非法 hash 不应关掉已开的面板）
-  if (h === 'monitor') setOcBoard(true);
-  // 反向：离开 #monitor（hash 换成**合法视图**）时收起面板；
-  // v===null（非法 hash）不动，与上面注释的承诺一致
-  else if (ocBoardOpen && v) setOcBoard(false);
   // 页内从 #stats-7 跳到 #report 之类的反向场景：视图变了但区间控件保持上次选择，无副作用
 });
 
@@ -2483,14 +1872,21 @@ function drawStats() {
   const provOf = (m) => esc(m.provider ?? String(m.id).split(':')[0]);
   const modelOf = (m) => esc(m.model ?? (String(m.id).split(':').slice(1).join(':') || m.id));
   $('mtbl').innerHTML =
-    '<tr><th>上游</th><th>模型</th><th>请求</th><th>错误</th><th>输入 tok</th><th title="缓存读 / 全部输入 token（openai 上游的输入已含缓存命中）">缓存命中</th><th>输出 tok</th><th>费用</th><th>平均耗时</th></tr>' +
+    '<tr><th>上游</th><th>模型</th><th>请求</th><th>错误</th><th title="总输入（含缓存命中与写入），与上方摘要同口径">输入 tok</th><th title="缓存读 / 全部输入 token（openai 上游的输入已含缓存命中）">缓存命中</th><th>输出 tok</th><th>费用</th><th>平均耗时</th></tr>' +
     (models.length ? models.map((m) => {
       const share = (m.cost || 0) && totCost ? Math.min(100, Math.round(m.cost / totCost * 100)) : 0;
-      const inTip = (m.cread || m.cwrite) ? `（含缓存读 ${fmtTok(m.cread)} / 写 ${fmtTok(m.cwrite)}，按缓存价折算）` : '';
       const hitR = cacheHit(m, provProtocols[m.provider]);
+      // 输入列与摘要 tIn 同一口径：cacheDen 在两种协议下都归一成「总输入（含缓存）」
+      // ——openai 桶 tin 已含缓存命中直接用，anthropic 桶缓存分列加回。后缀「含 X 缓存」
+      // 两种协议都是拆项（总 = 缓存 + 非缓存），且与右边命中率的分母同源，
+      // 不会再出现「2.0M + 1.9Mc 却只有 94%」的叠加误读。
+      const cacheSum = (m.cread || 0) + (m.cwrite || 0);
+      const totalIn = cacheDen(m, provProtocols[m.provider]);
+      const inTip = cacheSum ? `（其中缓存读 ${fmtTok(m.cread)}${m.cwrite ? ` / 写 ${fmtTok(m.cwrite)}` : ''}，按缓存价折算）` : '';
+      const cacheTag = cacheSum ? `<span class="dim" style="font-size:10px">（含 ${fmtTok(cacheSum)} 缓存）</span>` : '';
       return `<tr><td><span class="pdot" style="background:${provColor(m.provider)}"></span><span class="dim">${provOf(m)}</span></td><td class="mono">${modelOf(m)}</td><td>${m.req}</td>` +
       `<td class="${m.err ? 'bad' : 'dim'}">${m.err || '0'}</td>` +
-      `<td title="${inTip}">${fmtTok(m.tin)}${(m.cread || m.cwrite) ? `<span class="dim" style="font-size:10px"> +${fmtTok((m.cread || 0) + (m.cwrite || 0))}c</span>` : ''}</td>` +
+      `<td title="${inTip}">${fmtTok(totalIn)}${cacheTag}</td>` +
       (hitR == null ? '<td class="dim">–</td>' : `<td>${fmtPct(hitR)}</td>`) +
       `<td>${fmtTok(m.tout)}</td>` +
       `<td>${fmtCost(m.cost)}${m.cost ? `<span class="scorebar" title="占所选区间费用 ${share}%"><i style="width:${share}%"></i></span>` : ''}</td>` +
@@ -3116,6 +2512,77 @@ function renderProvCfg() {
   tbl.innerHTML = '<tr><th>供应商</th><th>协议</th><th>端点</th><th>凭证</th><th>模型</th><th>状态</th><th>操作</th></tr>'
     + (rows || '<tr><td colspan="7" class="dim">没有配置任何供应商</td></tr>');
 }
+
+// ---- Mac↔Mac 同步开关（/admin/sync-settings）--------------------------------
+// enabled 只在网关进程启动时读一次：开关保存的是 providers.json，生效要重启
+// （保存成功后的提示里说清楚，不默默等用户自己发现「怎么还没停」）。
+let syncSt = null;
+let syncBusy = false;
+
+async function loadSyncSettings() {
+  try {
+    const r = await fetch('/admin/sync-settings');
+    syncSt = r.ok ? await r.json() : null;
+  } catch { syncSt = null; }
+  renderSyncSettings();
+}
+
+function syncMsgShow(html, ok) {
+  const el = $('syncMsg');
+  el.hidden = !html;
+  el.className = ok === null ? 'dim' : (ok ? 'ok' : 'bad');
+  el.innerHTML = html;
+}
+
+function renderSyncSettings() {
+  const tbl = $('syncTbl');
+  if (!syncSt) { tbl.innerHTML = '<tr><td class="dim">加载失败（服务未响应）</td></tr>'; return; }
+  if (syncSt.error) {
+    tbl.innerHTML = `<tr><td class="bad">${esc(syncSt.error)}（开关不可用，请先人工修复 providers.json）</td></tr>`;
+    return;
+  }
+  const hub = syncSt.hub || {};
+  const sp = syncSt.spoke || {};
+  const hubBadge = hub.enabled ? '<span class="badge on">已启用</span>' : '<span class="badge off">已关闭</span>';
+  const hubDetail = hub.ready
+    ? `端口 <code>${esc(String(hub.port))}</code> · tokens：${(hub.tokenNames || []).map(esc).join('、') || '<span class="dim">（未命名）</span>'}`
+    : '<span class="bad">tokens 未配置</span>——先在 providers.json 的 gateway.sync.tokens 放一枚长随机 token';
+  const spBadge = sp.enabled ? '<span class="badge on">已启用</span>' : '<span class="badge off">已关闭</span>';
+  const spDetail = sp.ready
+    ? `每 ${esc(String(sp.intervalSec))}s → <code>${esc(sp.url || '')}</code>${sp.deviceId ? ` · ${esc(sp.deviceId)}` : ''}`
+    : '<span class="bad">url / token 未配置</span>——先在 providers.json 的 gateway.syncClient 填枢纽地址与 token';
+  const hubBtn = `<button data-role="hub"${!hub.enabled && !hub.ready ? ' disabled title="先配好 gateway.sync.tokens 才能开"' : ''}>${hub.enabled ? '关闭' : '开启'}</button>`;
+  const spBtn = `<button data-role="spoke"${!sp.enabled && !sp.ready ? ' disabled title="先配好 gateway.syncClient 的 url/token 才能开"' : ''}>${sp.enabled ? '关闭' : '开启'}</button>`;
+  tbl.innerHTML = '<tr><th>角色</th><th>状态</th><th>详情</th><th>操作</th></tr>'
+    + `<tr><td><b>枢纽端</b><span class="dim"> · gateway.sync<br>本机开 8491 监听，供其他 Mac 拉/写</span></td><td>${hubBadge}</td><td style="font-size:12.5px">${hubDetail}</td><td>${hubBtn}</td></tr>`
+    + `<tr><td><b>客户端</b><span class="dim"> · gateway.syncClient<br>本机当 spoke 轮询枢纽</span></td><td>${spBadge}</td><td style="font-size:12.5px">${spDetail}</td><td>${spBtn}</td></tr>`;
+}
+
+$('syncTbl').addEventListener('click', async (ev) => {
+  const btn = ev.target.closest('button[data-role]');
+  if (!btn || btn.disabled || syncBusy) return;
+  const key = btn.dataset.role === 'hub' ? 'syncEnabled' : 'syncClientEnabled';
+  const cur = btn.dataset.role === 'hub' ? syncSt?.hub?.enabled : syncSt?.spoke?.enabled;
+  syncBusy = true;
+  btn.disabled = true; // 立刻置灰：请求在途时防双击（保存前状态不该被第二发覆盖）
+  try {
+    const r = await fetch('/admin/sync-settings', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ [key]: !cur }),
+    });
+    const j = await r.json().catch(() => null);
+    if (r.ok && j?.ok) {
+      syncSt = j;
+      syncMsgShow(`已保存（${esc(j.note || '')}）· <b>重启服务后生效</b>——下方「服务控制」点重启`, true);
+    } else {
+      syncMsgShow(`失败：${esc(j?.error?.message || 'HTTP ' + r.status)}`, false);
+    }
+  } catch (e) {
+    syncMsgShow(`请求异常：${esc(e)}`, false);
+  }
+  syncBusy = false;
+  renderSyncSettings();
+});
 
 function syncAuthFields() {
   const st = $('fAuthType').value === 'static-token';

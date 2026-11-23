@@ -11,12 +11,13 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sync-unit-'));
 process.env.CANNBOT_TODOS_FILE = path.join(tmp, 'todos.json');
 process.env.CANNBOT_LOG_FILE = path.join(tmp, 'inproc.log');
 
-const { normalizeSync, normalizeSyncClient, SYNC_DEFAULT_CIDRS, normalizeTv } = await import('../lib/config.mjs');
+const { normalizeSync, normalizeSyncClient, SYNC_DEFAULT_CIDRS } = await import('../lib/config.mjs');
 const { buildSyncSnapshot, toSyncTodo } = await import('../lib/sync-snapshot.mjs');
 const { planRemoteMerges, planLocalPushes, planAfterConflict, planConfigSync } = await import('../lib/sync-client.mjs');
 const { remoteTodoWins, createTodo, updateTodo, listTodos, applyRemoteTodo, deleteTodo, listTombstones, applyRemoteTombstone } = await import('../lib/todos.mjs');
 const { planRemoteDeletes } = await import('../lib/sync-client.mjs');
-const { matchSyncToken } = await import('../lib/sync-server.mjs');
+const { matchSyncToken, createRateLimiter, bucketKey } = await import('../lib/sync-server.mjs');
+const { inCidrs, hostAllowed, normalizeAddress } = await import('../lib/net.mjs');
 const { safeEqual } = await import('../lib/gwauth.mjs');
 const {
   stripRoleGateway, restoreRoleGateway, extractShareableConfig,
@@ -55,11 +56,10 @@ check('enabled 只认严格 true', () => {
   assert.equal(normalizeSync({ enabled: 'true' }).enabled, false);
   assert.equal(normalizeSync({ enabled: true }).enabled, true);
 });
-check('与 clientToken / TV token 相同则丢弃', () => {
+check('与 clientToken 相同则丢弃', () => {
   const s = normalizeSync(
-    { tokens: [{ name: 'a', token: 'ct' }, { name: 'b', token: 'tv' }, { name: 'c', token: 'ok' }] },
+    { tokens: [{ name: 'a', token: 'ct' }, { name: 'c', token: 'ok' }] },
     'ct',
-    { tokens: [{ name: 'living', token: 'tv' }] },
   );
   assert.deepEqual(s.tokens.map((t) => t.token), ['ok']);
 });
@@ -67,6 +67,12 @@ check('坏端口 / 坏 CIDR 回落', () => {
   const s = normalizeSync({ port: 99999, allowedCidrs: ['nope', '10.0.0.0/8'] });
   assert.equal(s.port, 8491);
   assert.deepEqual(s.allowedCidrs, ['10.0.0.0/8']);
+});
+check('CIDR 笔误被丢弃而不是落成白名单', () => {
+  // 全是笔误 → 整表回落默认值；合法项与笔误混写 → 只留合法项
+  assert.deepEqual(normalizeSync({ allowedCidrs: ['999.999.999.999/8'] }).allowedCidrs, SYNC_DEFAULT_CIDRS);
+  assert.deepEqual(normalizeSync({ allowedCidrs: ['abcd/8'] }).allowedCidrs, SYNC_DEFAULT_CIDRS);
+  assert.deepEqual(normalizeSync({ allowedCidrs: ['10.0.0.0/8', 'bad'] }).allowedCidrs, ['10.0.0.0/8']);
 });
 
 group('buildSyncSnapshot');
@@ -103,9 +109,84 @@ check('safeEqual 口径', () => {
   assert.equal(safeEqual('ab', 'ac'), false);
 });
 
-// TV 默认仍独立（回归）
-check('normalizeTv 默认不含 Tailscale CGNAT（sync 才有）', () => {
-  assert.equal(normalizeTv(undefined).allowedCidrs.includes('100.64.0.0/10'), false);
+group('CIDR（同步监听的来源校验，lib/net.mjs）');
+check('默认白名单命中：私网段 / 回环 / Tailscale CGNAT / IPv4-mapped', () => {
+  assert.equal(inCidrs('192.168.1.20', SYNC_DEFAULT_CIDRS), true);
+  assert.equal(inCidrs('10.1.2.3', SYNC_DEFAULT_CIDRS), true);
+  assert.equal(inCidrs('172.16.5.5', SYNC_DEFAULT_CIDRS), true);
+  assert.equal(inCidrs('127.0.0.1', SYNC_DEFAULT_CIDRS), true);
+  assert.equal(inCidrs('::1', SYNC_DEFAULT_CIDRS), true);
+  assert.equal(inCidrs('100.64.0.1', SYNC_DEFAULT_CIDRS), true);
+  assert.equal(inCidrs('::ffff:192.168.1.20', SYNC_DEFAULT_CIDRS), true);
+});
+check('段外地址拒绝', () => {
+  assert.equal(inCidrs('8.8.8.8', SYNC_DEFAULT_CIDRS), false);
+  assert.equal(inCidrs('172.32.0.1', SYNC_DEFAULT_CIDRS), false);
+  assert.equal(inCidrs('fe80::1', SYNC_DEFAULT_CIDRS), false);
+});
+check('CIDR 边界：/0、/32、IPv6 前缀、坏 bits、zone id', () => {
+  assert.equal(inCidrs('192.168.1.5', ['0.0.0.0/0']), true);
+  assert.equal(inCidrs('192.168.1.5', ['192.168.1.5/32']), true);
+  assert.equal(inCidrs('192.168.1.6', ['192.168.1.5/32']), false);
+  assert.equal(inCidrs('fd00::1', ['fc00::/7']), true);
+  assert.equal(inCidrs('fd00::1', ['fc00::/8']), false);
+  assert.equal(inCidrs('10.0.0.1', ['10.0.0.0/33']), false);
+  assert.equal(inCidrs('10.0.0.1', ['10.0.0.0/-1']), false);
+  assert.equal(inCidrs('fe80::1%eth0', ['fe80::/10']), true);
+});
+
+check('坏地址 / 坏网段默认拒绝', () => {
+  assert.equal(inCidrs('', SYNC_DEFAULT_CIDRS), false);
+  assert.equal(inCidrs('not-an-ip', SYNC_DEFAULT_CIDRS), false);
+  assert.equal(inCidrs('192.168.1.1', ['192.168.1.0/99', 'nope']), false);
+  assert.equal(inCidrs('192.168.1.1', []), false);
+});
+check('normalizeAddress 去 IPv4 映射前缀', () => {
+  assert.equal(normalizeAddress('::ffff:10.0.0.2'), '10.0.0.2');
+  assert.equal(normalizeAddress('10.0.0.2'), '10.0.0.2');
+});
+
+group('Host 反 rebinding');
+check('IP 字面量 / .local / localhost / Tailscale MagicDNS 放行', () => {
+  assert.equal(hostAllowed('192.168.1.9:8491'), true);
+  assert.equal(hostAllowed('[::1]:8491'), true);
+  assert.equal(hostAllowed('mac-mini.local:8491'), true);
+  assert.equal(hostAllowed('localhost:8491'), true);
+  assert.equal(hostAllowed('tomhoytmac-mini.tail76ab40.ts.net:8491'), true);
+  assert.equal(hostAllowed('Foo.TS.NET'), true);
+});
+check('假冒 ts.net 后缀域名拒绝', () => {
+  assert.equal(hostAllowed('evil.ts.net.example.com'), false);
+  assert.equal(hostAllowed('ts.net.evil.com'), false);
+});
+check('nip.io 风格的解析回环域名也拒绝（只看 Host 字面量）', () => {
+  assert.equal(hostAllowed('1.2.3.4.nip.io'), false);
+  assert.equal(hostAllowed('192.168.1.9.evil.com'), false);
+});
+
+check('外部域名拒绝', () => {
+  assert.equal(hostAllowed('evil.example.com'), false);
+  assert.equal(hostAllowed('192.168.1.9.evil.com'), false);
+  assert.equal(hostAllowed(''), false);
+  assert.equal(hostAllowed(undefined), false);
+});
+
+group('限速');
+check('限速桶键是 token 名的稳定短哈希（键里不含名字明文）', () => {
+  assert.notEqual(bucketKey('mbp-1'), bucketKey('mbp-2'));
+  assert.equal(bucketKey('mbp-1'), bucketKey('mbp-1'));
+  assert.ok(!bucketKey('mbp-1').includes('mbp-1'));
+});
+
+check('限速窗口按 key 独立、滚动 60 s，上限每次调用现给', () => {
+  const rl = createRateLimiter();
+  assert.equal(rl.take('x', 2, 0), true);
+  assert.equal(rl.take('x', 2, 1), true);
+  assert.equal(rl.take('x', 2, 2), false);
+  assert.equal(rl.take('y', 2, 2), true);
+  // The limit is read per call: raising it takes effect without a restart.
+  assert.equal(rl.take('x', 5, 2), true);
+  assert.equal(rl.take('x', 2, 60_001), true);
 });
 
 group('normalizeSyncClient');
@@ -217,7 +298,7 @@ check('远端更新 / 本地仍新 / 对齐', () => {
 
 
 group('sync-config role keys');
-check('strip / restore 保留 sync syncClient tv', () => {
+check('strip / restore 保留角色键（sync / syncClient / 遗留键 tv）', () => {
   const gw = {
     clientToken: 'ct',
     upstreamHeadersTimeoutMs: 1,
@@ -487,6 +568,43 @@ check('wrapStatsForSync days = devices sum + hubLocal overlay', () => {
   assert.equal(section.deviceCount, 3); // 2 devices + hubLocal
   const withoutLocal = wrapStatsForSync(store, { hubLocalDays: null, hubDeviceId: 'mini', now: 99 });
   assert.equal(withoutLocal.days['2026-10-30'].total.req, 7);
+});
+
+const { syncStatsViewUsable } = await import('../lib/stats.mjs');
+const VIEW_DAY = { '2026-11-03': { total: { req: 1 }, providers: {}, hours: [] } };
+const NOW = 1_800_000_000_000;
+group('stats-sync.json 展示有效期（关同步后不能永久冻结）');
+check('同步两端都关：文件再新也不用（2026-11-03 zcode 消失的根因）', () => {
+  assert.equal(syncStatsViewUsable({ days: VIEW_DAY, pulledAt: NOW - 1_000 }, { now: NOW, cfg: {} }), false);
+});
+check('spoke 开着且快照新鲜 → 采用跨设备合计', () => {
+  const cfg = { syncClient: { enabled: true, intervalSec: 15 } };
+  assert.equal(syncStatsViewUsable({ days: VIEW_DAY, pulledAt: NOW - 60_000 }, { now: NOW, cfg }), true);
+});
+check('spoke 开着但快照过期 → 回落本机账本', () => {
+  const cfg = { syncClient: { enabled: true, intervalSec: 15 } };
+  assert.equal(syncStatsViewUsable({ days: VIEW_DAY, pulledAt: NOW - 121_000 }, { now: NOW, cfg }), false);
+});
+check('枢纽开着且快照新鲜 → 采用', () => {
+  const cfg = { sync: { enabled: true } };
+  assert.equal(syncStatsViewUsable({ days: VIEW_DAY, pulledAt: NOW - 15_000 }, { now: NOW, cfg }), true);
+});
+check('缺 pulledAt（旧版文件）→ 不用', () => {
+  const cfg = { syncClient: { enabled: true } };
+  assert.equal(syncStatsViewUsable({ days: VIEW_DAY }, { now: NOW, cfg }), false);
+});
+check('pulledAt 在未来（坏文件/时钟偏差过大）→ 不用', () => {
+  const cfg = { syncClient: { enabled: true } };
+  assert.equal(syncStatsViewUsable({ days: VIEW_DAY, pulledAt: NOW + 3_600_000 }, { now: NOW, cfg }), false);
+});
+check('长间隔按 3 倍放宽，封顶 30 分钟', () => {
+  const cfg = { syncClient: { enabled: true, intervalSec: 600 } };
+  assert.equal(syncStatsViewUsable({ days: VIEW_DAY, pulledAt: NOW - 20 * 60_000 }, { now: NOW, cfg }), true);
+  assert.equal(syncStatsViewUsable({ days: VIEW_DAY, pulledAt: NOW - 31 * 60_000 }, { now: NOW, cfg }), false);
+});
+check('空 days → 不用', () => {
+  const cfg = { syncClient: { enabled: true } };
+  assert.equal(syncStatsViewUsable({ days: {}, pulledAt: NOW }, { now: NOW, cfg }), false);
 });
 
 console.log(`\n${passed} passed, ${failures.length} failed`);
