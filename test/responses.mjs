@@ -15,6 +15,13 @@ const GW = `http://127.0.0.1:${GW_PORT}`;
 const TOKEN = 'responses-test-token';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'responses-smoke-'));
 
+// configure-codex.mjs 以「现成的 Codex 模型目录」为底版生成 catalog，缺省读 ~/.codex/models.json。
+// 测试自带一份临时底版，不依赖本机装没装 Codex（没有这个文件的机器上这一段曾必然失败）
+const codexTemplate = path.join(tmp, 'codex-models.json');
+fs.writeFileSync(codexTemplate, JSON.stringify({
+  models: [{ slug: 'deepseek-flash', display_name: 'Template', description: '', context_window: 128000 }],
+}));
+
 fs.writeFileSync(path.join(tmp, 'providers.json'), JSON.stringify({
   gateway: { clientToken: TOKEN },
   providers: [
@@ -44,6 +51,7 @@ fs.writeFileSync(path.join(tmp, 'providers.json'), JSON.stringify({
     },
   ],
   routing: { defaultProvider: 'mock-oai', aliases: {} },
+  codex: { catalogTemplate: codexTemplate },
 }, null, 2));
 
 const childEnv = {
@@ -250,10 +258,11 @@ try {
       env: { ...process.env, ...childEnv },
       encoding: 'utf8',
     });
+    // 先记下脚本自己的退出状态与输出：下面读生成文件一旦抛异常，真实原因会被盖住
+    check('Codex 配置生成成功', setup.status === 0, setup.stderr || setup.stdout);
     const catalog = JSON.parse(fs.readFileSync(path.join(codexHome, 'unified-models.json'), 'utf8'));
     const slugs = catalog.models.map((model) => model.slug);
     const codexConfig = fs.readFileSync(path.join(codexHome, 'config.toml'), 'utf8');
-    check('Codex 配置生成成功', setup.status === 0, setup.stderr || setup.stdout);
     check('Codex 目录只包含可服务 Responses 的 provider',
       slugs.includes('mock-oai/mock-pro') && slugs.includes('mock-native/native-model') && !slugs.includes('mock-anth/claude-mock'),
       slugs.join(','));
